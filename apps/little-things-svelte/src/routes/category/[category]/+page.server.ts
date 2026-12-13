@@ -1,7 +1,19 @@
+import type { Category } from "@commercengine/storefront";
+import { categorySeoHead, listingSeoHead } from "$lib/server/seo-head";
 import { serverStorefront } from "$lib/server/storefront";
-import type { PageServerLoad } from "./$types";
+import type { EntryGenerator, PageServerLoad } from "./$types";
 
-export const load: PageServerLoad = async ({ params }) => {
+/**
+ * Every catalog category is prerendered, not only the ones the crawler reaches: this header keeps
+ * its category links in a menu that is closed at build time, and the sitemap and Markdown mirrors
+ * list every category URL, so each one needs a page behind it.
+ */
+export const entries: EntryGenerator = async () => {
+  const { data } = await serverStorefront.publicStorefront().catalog.listCategories();
+  return (data?.categories ?? []).map((category) => ({ category: category.slug }));
+};
+
+export const load: PageServerLoad = async ({ params, url }) => {
   const sdk = serverStorefront.publicStorefront();
 
   // Resolve the canonical category name up front so it survives even when the
@@ -12,6 +24,7 @@ export const load: PageServerLoad = async ({ params }) => {
     : "All products";
   let categorySlug: string | null = null;
   let categoryId: string | undefined;
+  let resolvedCategory: Category | undefined;
 
   try {
     const { data: catData } = await sdk.catalog.listCategories();
@@ -20,10 +33,17 @@ export const load: PageServerLoad = async ({ params }) => {
     if (resolved?.name) displayName = resolved.name;
     categorySlug = resolved?.slug ?? null;
     categoryId = resolved?.id;
+    resolvedCategory = resolved;
   } catch (error) {
     // biome-ignore lint/suspicious/noConsole: surface catalog fetch failures during build/prerender
     console.error("Failed to load categories:", error);
   }
+
+  // A resolved category gets the package head; anything else keeps the layout's site-wide
+  // Open Graph image (rendered whenever `seoHead` is absent), so its head has another name.
+  const hint = { path: url.pathname, slug: params.category };
+  const seoHead = resolvedCategory ? await categorySeoHead(resolvedCategory, hint) : null;
+  const listingHead = seoHead ? null : listingSeoHead(displayName, hint);
 
   try {
     const { data: skusData } = await sdk.catalog.listSkus({
@@ -38,6 +58,8 @@ export const load: PageServerLoad = async ({ params }) => {
       categorySlug,
       skus: skusData?.skus ?? [],
       pagination: skusData?.pagination,
+      seoHead,
+      listingHead,
     };
   } catch (error) {
     // biome-ignore lint/suspicious/noConsole: surface catalog fetch failures during build/prerender
@@ -48,6 +70,8 @@ export const load: PageServerLoad = async ({ params }) => {
       categorySlug,
       skus: [],
       pagination: undefined,
+      seoHead,
+      listingHead,
     };
   }
 };

@@ -1,45 +1,29 @@
 <script lang="ts">
 import CategoryContent from "$lib/components/category/CategoryContent.svelte";
-import { SITE_NAME, SITE_URL } from "$lib/seo";
 
 let { data } = $props();
 
-const title = $derived(`${data.displayName} | ${SITE_NAME}`);
-const description = $derived(
-  `Shop ${data.displayName} from ${SITE_NAME}. A tight, opinionated catalog of things worth owning.`
-);
-const url = $derived(`${SITE_URL}/category/${data.category}`);
-
-const jsonLd = $derived([
-  {
-    "@context": "https://schema.org",
-    "@type": "CollectionPage",
-    name: data.displayName,
-    description,
-    url,
-  },
-  {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
-      { "@type": "ListItem", position: 2, name: data.displayName },
-    ],
-  },
-]);
+const head = $derived(data.seoHead ?? data.listingHead);
 </script>
 
 <svelte:head>
-	<title>{title}</title>
-	<meta name="description" content={description} />
-	<link rel="canonical" href={url} />
-	<meta property="og:title" content={title} />
-	<meta property="og:description" content={description} />
-	<meta property="og:type" content="website" />
-	<meta property="og:url" content={url} />
-	{#each jsonLd as schema}
-		{@html `<script type="application/ld+json">${JSON.stringify(schema)}</script>`}
-	{/each}
+	{#if head}
+		<title>{head.title}</title>
+		{#each head.meta as tag, index (index)}
+			{#if tag.property}
+				<meta property={tag.property} content={tag.content} />
+			{:else}
+				<meta name={tag.name} content={tag.content} />
+			{/if}
+		{/each}
+		{#each head.links as link, index (index)}
+			<link rel={link.rel} href={link.href} type={link.type} />
+		{/each}
+		<!-- Serialized by @commercengine/seo, which escapes `<`, `>` and `&` for an inline script. -->
+		{#each head.scripts as script, index (index)}
+			{@html `<script type="${script.type}">${script.content}</script>`}
+		{/each}
+	{/if}
 </svelte:head>
 
 {#key data.categorySlug ?? data.category}

@@ -4,7 +4,6 @@ import BrandPillars from "$lib/components/home/BrandPillars.svelte";
 import FeaturedProducts from "$lib/components/home/FeaturedProducts.svelte";
 import Hero from "$lib/components/home/Hero.svelte";
 import Testimonial from "$lib/components/home/Testimonial.svelte";
-import { safeJsonLd } from "$lib/json-ld";
 import { DEFAULT_DESCRIPTION, FRAMEWORK, SITE_NAME, SITE_URL } from "$lib/seo";
 import { HOME_COPY } from "$lib/site-content";
 
@@ -17,31 +16,6 @@ const overlapCard = $derived(
     data.skus[8] ??
     data.skus[0]
 );
-
-const jsonLd = [
-  {
-    "@context": "https://schema.org",
-    "@type": "WebSite",
-    name: SITE_NAME,
-    url: SITE_URL,
-    potentialAction: {
-      "@type": "SearchAction",
-      target: {
-        "@type": "EntryPoint",
-        urlTemplate: `${SITE_URL}/search?q={search_term_string}`,
-      },
-      "query-input": "required name=search_term_string",
-    },
-  },
-  {
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    name: "Commerce Engine",
-    url: "https://www.commercengine.io",
-    logo: `${SITE_URL}/icon.png`,
-    description: `Commerce Engine is a headless e-commerce platform. ${SITE_NAME} is an open-source reference storefront built with ${FRAMEWORK}.`,
-  },
-];
 </script>
 
 <svelte:head>
@@ -52,8 +26,8 @@ const jsonLd = [
 	<meta property="og:description" content={DEFAULT_DESCRIPTION} />
 	<meta property="og:type" content="website" />
 	<meta property="og:url" content={SITE_URL} />
-	{#each jsonLd as schema, index (index)}
-		{@html `<script type="application/ld+json">${safeJsonLd(schema)}</script>`}
+	{#each data.jsonLd as content, index (index)}
+		{@html `<script type="application/ld+json">${content}</script>`}
 	{/each}
 </svelte:head>
 

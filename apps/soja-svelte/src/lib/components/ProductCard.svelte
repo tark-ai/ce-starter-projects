@@ -22,7 +22,7 @@ const primary = $derived(item.images?.[0]);
 const secondary = $derived(item.images?.[1]);
 const href = $derived(
   routeToHref({
-    path: `/product/${item.product_slug}`,
+    path: `/product/${item.product_slug ?? item.product_id}`,
     search: item.variant_slug ? { variant: item.variant_slug } : undefined,
   })
 );
@@ -57,14 +57,16 @@ const href = $derived(
 		{#if showMeta}
 			<div class={cn("mt-4 flex flex-col gap-1", tone === "onPhoto" && "text-white")}>
 				<h3 class="font-display text-body font-light tracking-display">{name}</h3>
-				<p
-					class={cn(
-						"text-meta",
-						tone === "onPhoto" ? "text-white/70" : "text-muted-foreground"
-					)}
-				>
-					{formatPrice(item.pricing.selling_price, item.pricing.currency)}
-				</p>
+				{#if item.pricing}
+					<p
+						class={cn(
+							"text-meta",
+							tone === "onPhoto" ? "text-white/70" : "text-muted-foreground"
+						)}
+					>
+						{formatPrice(item.pricing.selling_price, item.pricing.currency)}
+					</p>
+				{/if}
 			</div>
 		{/if}
 	</a>

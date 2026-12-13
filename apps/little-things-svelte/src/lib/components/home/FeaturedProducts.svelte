@@ -27,7 +27,7 @@ const skeletonIds = ["f1", "f2", "f3"];
 			{#each items.slice(0, 3) as item (`${item.product_id}:${item.variant_id ?? 'product'}`)}
 				<a
 					href={routeToHref({
-						path: `/product/${item.product_slug}`,
+						path: `/product/${item.product_slug ?? item.product_id}`,
 						search: item.variant_slug ? { variant: item.variant_slug } : undefined,
 					})}
 					class="group flex flex-col bg-secondary p-8"

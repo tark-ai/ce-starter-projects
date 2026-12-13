@@ -1,8 +1,6 @@
-import { serializeJsonLd } from "@commercengine/seo";
-import { createSvelteKitProductHead } from "@commercengine/seo/sveltekit";
 import type { Item, ProductDetail } from "@commercengine/storefront";
 import { error } from "@sveltejs/kit";
-import { seo } from "$lib/commerce-seo";
+import { productSeoHead } from "$lib/server/seo-head";
 import { serverStorefront } from "$lib/server/storefront";
 import type { EntryGenerator, PageServerLoad } from "./$types";
 
@@ -40,29 +38,7 @@ export const entries: EntryGenerator = async () => {
   return slugs;
 };
 
-/**
- * `productHead` emits the product schema only, so the breadcrumb is the page's job. URLs come
- * from the route resolvers rather than string concatenation, so a custom `productBase` /
- * `categoryBase` stays correct here.
- */
-async function productBreadcrumb(product: ProductDetail) {
-  const category = product.categories?.[0];
-  const home = seo.config.site.url;
-  const [productUrl, categoryUrl] = await Promise.all([
-    seo.productUrl(product),
-    category ? seo.categoryUrl(category) : Promise.resolve(null),
-  ]);
-
-  return serializeJsonLd(
-    seo.breadcrumbJsonLd([
-      { name: "Home", url: home },
-      ...(category && categoryUrl ? [{ name: category.name, url: categoryUrl }] : []),
-      { name: product.name, url: productUrl ?? home },
-    ])
-  );
-}
-
-export const load: PageServerLoad = async ({ params }) => {
+export const load: PageServerLoad = async ({ params, url }) => {
   let product: ProductDetail | null = null;
   let similarItems: Item[] = [];
 
@@ -100,10 +76,9 @@ export const load: PageServerLoad = async ({ params }) => {
     throw error(404, "Product not found");
   }
 
-  const [seoHead, breadcrumb] = await Promise.all([
-    createSvelteKitProductHead(seo, product),
-    productBreadcrumb(product),
-  ]);
-
-  return { product, similarItems, seoHead, breadcrumb };
+  return {
+    product,
+    similarItems,
+    seoHead: await productSeoHead(product, { path: url.pathname, slug: params.slug }),
+  };
 };

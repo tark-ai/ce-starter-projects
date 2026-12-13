@@ -12,9 +12,13 @@ interface Props {
 
 let { open, onclose }: Props = $props();
 
-function hrefFor(item: { product_slug: string; variant_slug?: string | null }) {
+function hrefFor(item: {
+  product_id: string;
+  product_slug?: string | null;
+  variant_slug?: string | null;
+}) {
   return routeToHref({
-    path: `/product/${item.product_slug}`,
+    path: `/product/${item.product_slug ?? item.product_id}`,
     search: item.variant_slug ? { variant: item.variant_slug } : undefined,
   });
 }
@@ -73,9 +77,11 @@ function hrefFor(item: { product_slug: string; variant_slug?: string | null }) {
 									>
 										{item.variant_name || item.product_name}
 									</a>
-									<p class="text-meta text-muted-foreground">
-										{formatPrice(item.pricing.selling_price, item.pricing.currency)}
-									</p>
+									{#if item.pricing}
+										<p class="text-meta text-muted-foreground">
+											{formatPrice(item.pricing.selling_price, item.pricing.currency)}
+										</p>
+									{/if}
 									<button
 										type="button"
 										onclick={() => wishlist.removeFromWishlist(item.product_id, item.variant_id)}

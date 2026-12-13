@@ -10,7 +10,7 @@ import FilterSortBar from "$lib/components/category/FilterSortBar.svelte";
 import PlpHero from "$lib/components/category/PlpHero.svelte";
 import ProductGrid from "$lib/components/category/ProductGrid.svelte";
 import { SITE_NAME, SITE_URL } from "$lib/seo";
-import { getSdk } from "$lib/storefront";
+import { getPublicSdk } from "$lib/storefront";
 
 let skus = $state<Item[]>([]);
 let pagination = $state<PaginationType | undefined>(undefined);
@@ -87,7 +87,7 @@ async function fetchResults(q: string, p: number, userFilters: Record<string, un
   if (filter.length > 0) body.filter = filter;
 
   try {
-    const { data, error } = await getSdk().catalog.searchProducts(body);
+    const { data, error } = await getPublicSdk().catalog.searchProducts(body);
     // Drop the response if a newer request superseded this one, or if the query
     // it was issued for is no longer the current query (e.g. cleared to empty).
     if (seq !== requestSeq || q !== query) return;

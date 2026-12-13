@@ -221,7 +221,7 @@ function openFavorites() {
 					<div class="space-y-4">
 						{#each wishlist.items as item (item.sku)}
 							{@const itemRoute = {
-								path: `/product/${item.product_slug}`,
+								path: `/product/${item.product_slug ?? item.product_id}`,
 								search: item.variant_slug ? { variant: item.variant_slug } : undefined,
 							}}
 							<div class="flex gap-4">
@@ -248,9 +248,11 @@ function openFavorites() {
 										<p class="truncate text-sm font-semibold text-foreground">
 											{item.variant_name || item.product_name}
 										</p>
-										<p class="text-sm text-muted-foreground">
-											{formatPrice(item.pricing.selling_price, item.pricing.currency)}
-										</p>
+										{#if item.pricing}
+											<p class="text-sm text-muted-foreground">
+												{formatPrice(item.pricing.selling_price, item.pricing.currency)}
+											</p>
+										{/if}
 									</a>
 									<button
 										type="button"

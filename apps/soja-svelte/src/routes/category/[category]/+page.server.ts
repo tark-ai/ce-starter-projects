@@ -1,15 +1,17 @@
 import type { Category } from "@commercengine/storefront";
 import { buildFilter } from "$lib/build-filter";
+import { categorySeoHead, listingSeoHead } from "$lib/server/seo-head";
 import { serverStorefront } from "$lib/server/storefront";
 import type { PageServerLoad } from "./$types";
 
-export const load: PageServerLoad = async ({ params }) => {
+export const load: PageServerLoad = async ({ params, url }) => {
   const sdk = serverStorefront.publicStorefront();
 
   // Resolve the category identity first so it survives a later SKU failure.
   let categoryName: string | undefined;
   let categoryDescription: string | undefined;
   let categories: Category[] = [];
+  let resolved: Category | undefined;
 
   try {
     const { data } = await sdk.catalog.listCategories();
@@ -20,6 +22,7 @@ export const load: PageServerLoad = async ({ params }) => {
         entry.name.toLowerCase().replace(/\s+/g, "-") === params.category ||
         entry.id === params.category
     );
+    resolved = matched;
     categoryName = matched?.name;
     categoryDescription = matched?.description ?? undefined;
   } catch (error) {
@@ -30,6 +33,12 @@ export const load: PageServerLoad = async ({ params }) => {
   const fallbackName =
     params.category.charAt(0).toUpperCase() + params.category.slice(1).replace(/-/g, " ");
 
+  // A resolved category gets the package head; anything else keeps the layout's site-wide
+  // Open Graph image (rendered whenever `seoHead` is absent), so its head has another name.
+  const hint = { path: url.pathname, slug: params.category };
+  const seoHead = resolved ? await categorySeoHead(resolved, hint) : null;
+  const listingHead = seoHead ? null : listingSeoHead(categoryName ?? fallbackName, hint);
+
   // An unfiltered search would return the whole catalog under this heading.
   if (!categoryName) {
     return {
@@ -39,6 +48,8 @@ export const load: PageServerLoad = async ({ params }) => {
       categories,
       skus: [],
       pagination: undefined,
+      seoHead,
+      listingHead,
     };
   }
 
@@ -58,6 +69,8 @@ export const load: PageServerLoad = async ({ params }) => {
       categories,
       skus: data?.skus ?? [],
       pagination: data?.pagination,
+      seoHead,
+      listingHead,
     };
   } catch (error) {
     // biome-ignore lint/suspicious/noConsole: surface catalog failures during prerender
@@ -69,6 +82,8 @@ export const load: PageServerLoad = async ({ params }) => {
       categories,
       skus: [],
       pagination: undefined,
+      seoHead,
+      listingHead,
     };
   }
 };

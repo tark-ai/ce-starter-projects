@@ -1,7 +1,6 @@
-import { createSvelteKitProductHead } from "@commercengine/seo/sveltekit";
 import { error } from "@sveltejs/kit";
-import { seo } from "$lib/commerce-seo";
 import type { SojaProductDetail } from "$lib/product-meta";
+import { productSeoHead } from "$lib/server/seo-head";
 import { serverStorefront } from "$lib/server/storefront";
 import type { EntryGenerator, PageServerLoad } from "./$types";
 
@@ -36,7 +35,7 @@ export const entries: EntryGenerator = async () => {
   return slugs;
 };
 
-export const load: PageServerLoad = async ({ params }) => {
+export const load: PageServerLoad = async ({ params, url }) => {
   const sdk = serverStorefront.publicStorefront();
   const [detail, similar] = await Promise.allSettled([
     sdk.catalog.getProductDetail({ product_id: params.slug }),
@@ -72,6 +71,6 @@ export const load: PageServerLoad = async ({ params }) => {
     product,
     similarItems,
     slug: params.slug,
-    seoHead: await createSvelteKitProductHead(seo, product),
+    seoHead: await productSeoHead(product, { path: url.pathname, slug: params.slug }),
   };
 };

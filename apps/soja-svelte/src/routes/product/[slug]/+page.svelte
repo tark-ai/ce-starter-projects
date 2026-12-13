@@ -1,5 +1,4 @@
 <script lang="ts">
-import { breadcrumbJsonLd } from "@commercengine/seo";
 import type { Item } from "@commercengine/storefront";
 import { page as pageState } from "$app/state";
 import { replaceState } from "$app/navigation";
@@ -9,10 +8,9 @@ import ProductImageGallery from "$lib/components/product/ProductImageGallery.sve
 import ProductInfo from "$lib/components/product/ProductInfo.svelte";
 import RelatedProducts from "$lib/components/product/RelatedProducts.svelte";
 import Reveal from "$lib/components/Reveal.svelte";
-import { safeJsonLd } from "$lib/json-ld";
 import type { SojaProductDetail } from "$lib/product-meta";
 import { SITE_NAME, SITE_URL } from "$lib/seo";
-import { getSdk } from "$lib/storefront";
+import { getPublicSdk } from "$lib/storefront";
 import {
   findVariantBySelection,
   getDefaultVariant,
@@ -58,7 +56,7 @@ async function recoverProduct(slug: string) {
   if (recovered?.slug !== slug) recovered = null;
 
   try {
-    const sdk = getSdk();
+    const sdk = getPublicSdk();
     const similar = sdk.catalog
       .listSimilarProducts({ product_id: [slug] })
       .then((response) => response.data?.products ?? [])
@@ -244,107 +242,35 @@ const description = $derived(
       : "")
 );
 const productUrl = $derived(`${SITE_URL}/product/${data.slug}`);
-const breadcrumb = $derived(
-  breadcrumbJsonLd([
-    { name: "Home", url: `${SITE_URL}/` },
-    ...(product?.categories?.[0]?.name && product?.categories?.[0]?.slug
-      ? [
-          {
-            name: product.categories[0].name,
-            url: `${SITE_URL}/category/${product.categories[0].slug}`,
-          },
-        ]
-      : []),
-    { name: product?.name ?? "Product", url: productUrl },
-  ])
-);
 const productImage = $derived(
   product?.images?.[0]?.url_zoom ?? product?.images?.[0]?.url_standard ?? ""
-);
-
-const jsonLd = $derived(
-  product
-    ? [
-        {
-          "@context": "https://schema.org",
-          "@type": "Product",
-          name: product.name,
-          description,
-          ...(productImage ? { image: productImage } : {}),
-          sku: product.sku ?? product.slug,
-          url: productUrl,
-          brand: { "@type": "Brand", name: SITE_NAME },
-          offers: {
-            "@type": "Offer",
-            url: productUrl,
-            priceCurrency: product.pricing.currency,
-            price: product.pricing.selling_price,
-            availability:
-              product.stock_available || product.backorder
-                ? "https://schema.org/InStock"
-                : "https://schema.org/OutOfStock",
-          },
-          ...(product.reviews_count > 0
-            ? {
-                aggregateRating: {
-                  "@type": "AggregateRating",
-                  ratingValue: (product.reviews_rating_sum / product.reviews_count).toFixed(1),
-                  reviewCount: product.reviews_count,
-                },
-              }
-            : {}),
-        },
-        {
-          "@context": "https://schema.org",
-          "@type": "BreadcrumbList",
-          itemListElement: [
-            { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
-            ...(product.categories?.[0]
-              ? [
-                  {
-                    "@type": "ListItem",
-                    position: 2,
-                    name: product.categories[0].name,
-                    item: `${SITE_URL}/category/${product.categories[0].slug}`,
-                  },
-                ]
-              : []),
-            {
-              "@type": "ListItem",
-              position: product.categories?.[0] ? 3 : 2,
-              name: product.name,
-              item: productUrl,
-            },
-          ],
-        },
-      ]
-    : []
 );
 </script>
 
 <svelte:head>
 	{#if data.seoHead}
 		<title>{data.seoHead.title}</title>
-		{#each data.seoHead.meta as tag}
+		{#each data.seoHead.meta as tag, index (index)}
 			{#if tag.property}
 				<meta property={tag.property} content={tag.content} />
 			{:else}
 				<meta name={tag.name} content={tag.content} />
 			{/if}
 		{/each}
-		{#each data.seoHead.links as link}
+		{#each data.seoHead.links as link, index (index)}
 			<link rel={link.rel} href={link.href} type={link.type} />
 		{/each}
-		{#each data.seoHead.scripts as script}
+		<!-- Serialized by @commercengine/seo, which escapes `<`, `>` and `&` for an inline script. -->
+		{#each data.seoHead.scripts as script, index (index)}
 			{@html `<script type="${script.type}">${script.content}</script>`}
 		{/each}
-		{@html `<script type="application/ld+json">${safeJsonLd(breadcrumb)}</script>`}
 	{:else}
+		<!-- A build-time catalog failure baked a placeholder. The browser may recover the product,
+		     but the prerendered page stays out of the index, so it carries no structured data. -->
 		<title>{title}</title>
 		<meta name="description" content={description} />
 		<link rel="canonical" href={productUrl} />
 		{#if !product}
-			<!-- A build-time catalog failure baked a placeholder; keep it out of the index. -->
 			<meta name="robots" content="noindex" />
 		{/if}
 		<meta property="og:title" content={title} />
@@ -354,9 +280,6 @@ const jsonLd = $derived(
 		{#if productImage}
 			<meta property="og:image" content={productImage} />
 		{/if}
-		{#each jsonLd as schema, index (index)}
-			{@html `<script type="application/ld+json">${safeJsonLd(schema)}</script>`}
-		{/each}
 	{/if}
 </svelte:head>
 

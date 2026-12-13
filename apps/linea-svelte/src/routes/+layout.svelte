@@ -4,53 +4,71 @@ import type { Snippet } from "svelte";
 import { goto } from "$app/navigation";
 import { page } from "$app/state";
 import { onMount } from "svelte";
-import { checkout } from "$lib/checkout.svelte";
 import Footer from "$lib/components/Footer.svelte";
 import Navigation from "$lib/components/Navigation.svelte";
 import PoweredByBadge from "$lib/components/PoweredByBadge.svelte";
 import { OG_IMAGE, SITE_NAME, TWITTER_SITE } from "$lib/seo";
-import { initStorefront } from "$lib/storefront";
+import { initStorefront, storefront, teardownStorefront } from "$lib/storefront";
 import { wishlist } from "$lib/wishlist.svelte";
 import type { LayoutData } from "./$types";
 
 let { data, children }: { data: LayoutData; children: Snippet } = $props();
 
-let agentTools: AbortController | null = null;
-
 onMount(() => {
-  initStorefront().then(async () => {
-    wishlist.load();
-    checkout.init();
-
-    // WebMCP tools, registered once the session and checkout exist.
-    const [{ registerCommerceWebMcp }, { createHostedCheckoutBridge }, { getCheckout }, { storefront }, { routes, site }] =
-      await Promise.all([
-        import("@commercengine/ai/webmcp"),
-        import("@commercengine/ai/checkout"),
-        import("@commercengine/checkout"),
-        import("$lib/storefront"),
-        import("$lib/seo-config"),
-      ]);
-    agentTools = await registerCommerceWebMcp({
-      storefront,
-      siteUrl: site.url,
-      routes,
-      checkout: createHostedCheckoutBridge({ getState: () => getCheckout() }),
-      navigation: { navigate: (url) => goto(url) },
-      // The package reports the outcome; `unsupported` is the ordinary case in a browser
-      // without WebMCP, not a fault.
-      diagnostics: import.meta.env.DEV
-        ? // biome-ignore lint/suspicious/noConsole: development diagnostic
-          (event) => console.info("[commerce-ai]", event.code, event.message ?? "")
-        : undefined,
+  initStorefront()
+    .then(() => wishlist.load())
+    .catch((error) => {
+      // biome-ignore lint/suspicious/noConsole: surface bootstrap failures
+      console.error("Storefront bootstrap failed:", error);
     });
-  });
 
-  return () => agentTools?.abort();
+  // WebMCP tools. `lifecycle` cancels a registration still in flight; `registration` revokes
+  // the tools once one has landed.
+  const lifecycle = new AbortController();
+  let registration: AbortController | null = null;
+
+  Promise.all([
+    import("@commercengine/ai/webmcp"),
+    import("@commercengine/ai/checkout"),
+    import("@commercengine/checkout"),
+    import("$lib/commerce-seo.config"),
+  ])
+    .then(([{ registerCommerceWebMcp }, { createHostedCheckoutBridge }, { getCheckout }, { routes, site }]) =>
+      registerCommerceWebMcp({
+        storefront,
+        siteUrl: site.url,
+        routes,
+        checkout: createHostedCheckoutBridge({ getState: () => getCheckout() }),
+        navigation: { navigate: (url) => goto(url) },
+        signal: lifecycle.signal,
+        // The package reports the outcome; `unsupported` is the ordinary case in a browser
+        // without WebMCP, not a fault.
+        diagnostics: import.meta.env.DEV
+          ? // biome-ignore lint/suspicious/noConsole: development diagnostic
+            (event) => console.info("[commerce-ai]", event.code, event.message ?? "")
+          : undefined,
+      })
+    )
+    .then((controller) => {
+      if (lifecycle.signal.aborted) controller?.abort();
+      else registration = controller;
+    })
+    .catch((error) => {
+      // biome-ignore lint/suspicious/noConsole: surface registration failures
+      if (!lifecycle.signal.aborted) console.error("[commerce-ai] registration failed", error);
+    });
+
+  return () => {
+    lifecycle.abort();
+    registration?.abort();
+    teardownStorefront();
+  };
 });
 </script>
 
 <svelte:head>
+	<link rel="preconnect" href={data.checkoutOrigin} crossorigin="anonymous" />
+	<link rel="dns-prefetch" href={data.checkoutOrigin} />
 	{#if !page.data.seoHead}
 		<meta property="og:site_name" content={SITE_NAME} />
 		<meta property="og:image" content={OG_IMAGE} />

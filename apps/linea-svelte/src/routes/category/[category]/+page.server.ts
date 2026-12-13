@@ -1,7 +1,8 @@
+import { categorySeoHead, listingSeoHead } from "$lib/server/seo-head";
 import { serverStorefront } from "$lib/server/storefront";
 import type { PageServerLoad } from "./$types";
 
-export const load: PageServerLoad = async ({ params }) => {
+export const load: PageServerLoad = async ({ params, url }) => {
   const sdk = serverStorefront.publicStorefront();
 
   // Resolve the category — "shop" is a catch-all that shows everything
@@ -15,13 +16,17 @@ export const load: PageServerLoad = async ({ params }) => {
     (params.category
       ? params.category.charAt(0).toUpperCase() + params.category.slice(1)
       : "All Products");
+  const hint = { path: url.pathname, slug: params.category };
 
   // Fetch initial SKUs — filtered by category_id if resolved, otherwise all
-  const { data: skusData } = await sdk.catalog.listSkus({
-    page: 1,
-    limit: 20,
-    category_id: categoryId ? [categoryId] : undefined,
-  });
+  const [{ data: skusData }, seoHead] = await Promise.all([
+    sdk.catalog.listSkus({
+      page: 1,
+      limit: 20,
+      category_id: categoryId ? [categoryId] : undefined,
+    }),
+    resolved ? categorySeoHead(resolved, hint) : null,
+  ]);
 
   return {
     category: params.category,
@@ -29,5 +34,9 @@ export const load: PageServerLoad = async ({ params }) => {
     categorySlug: resolved?.slug ?? null,
     skus: skusData?.skus ?? [],
     pagination: skusData?.pagination,
+    seoHead,
+    // The catch-all keeps the layout's site-wide Open Graph image, which the layout renders
+    // whenever `seoHead` is absent, so its head travels under another name.
+    listingHead: seoHead ? null : listingSeoHead(displayName, hint),
   };
 };

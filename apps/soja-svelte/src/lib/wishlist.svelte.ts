@@ -1,4 +1,4 @@
-import type { Item } from "@commercengine/storefront";
+import type { WishlistItem } from "@commercengine/storefront";
 import { getSdk, onSessionChange } from "./storefront";
 
 /**
@@ -8,7 +8,7 @@ import { getSdk, onSessionChange } from "./storefront";
  * clicks pick the same branch twice.
  */
 class WishlistStore {
-  items = $state<Item[]>([]);
+  items = $state<WishlistItem[]>([]);
   count = $derived(this.items.length);
   isLoading = $state(true);
 

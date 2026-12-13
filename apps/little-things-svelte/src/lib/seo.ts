@@ -7,3 +7,8 @@ export const DEFAULT_DESCRIPTION =
 // No default OG image asset ships yet; leave empty so pages don't advertise a
 // 404. Product pages set their own og:image from the product image.
 export const OG_IMAGE = "";
+
+/** Category copy for pages whose catalog category has no description of its own. */
+export function categoryDescription(name: string): string {
+  return `Shop ${name} from ${SITE_NAME}. A tight, opinionated catalog of things worth owning.`;
+}

@@ -9,7 +9,7 @@ import { page as pageState } from "$app/state";
 import FilterSortBar from "$lib/components/FilterSortBar.svelte";
 import ProductGrid from "$lib/components/ProductGrid.svelte";
 import { SITE_NAME, SITE_URL } from "$lib/seo";
-import { getSdk } from "$lib/storefront";
+import { getPublicSdk } from "$lib/storefront";
 
 let skus = $state<Item[]>([]);
 let pagination = $state<PaginationType | undefined>(undefined);
@@ -85,7 +85,7 @@ async function fetchResults(q: string, p: number, userFilters: Record<string, un
   if (filter.length > 0) body.filter = filter;
 
   try {
-    const { data, error } = await getSdk().catalog.searchProducts(body);
+    const { data, error } = await getPublicSdk().catalog.searchProducts(body);
     if (error) {
       console.error("Search error:", error.message);
       return;

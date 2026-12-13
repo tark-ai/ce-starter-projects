@@ -1,62 +1,29 @@
 <script lang="ts">
 import CategoryContent from "$lib/components/CategoryContent.svelte";
-import { SITE_NAME, SITE_URL } from "$lib/seo";
 
 let { data } = $props();
 
-const title = $derived(`${data.displayName} | ${SITE_NAME}`);
-const description = $derived(
-  `Shop ${data.displayName} from ${SITE_NAME}. Discover our curated collection of minimalist jewelry crafted for the modern individual.`,
-);
-const url = $derived(`${SITE_URL}/category/${data.category}`);
-
-const jsonLd = $derived([
-  {
-    "@context": "https://schema.org",
-    "@type": "CollectionPage",
-    name: data.displayName,
-    description,
-    url,
-    ...(data.skus.length > 0
-      ? {
-          mainEntity: {
-            "@type": "ItemList",
-            itemListElement: data.skus.slice(0, 20).map(
-              (item: { product_slug: string; product_name: string }, i: number) => ({
-                "@type": "ListItem",
-                position: i + 1,
-                url: `${SITE_URL}/product/${item.product_slug}`,
-                name: item.product_name,
-              }),
-            ),
-          },
-        }
-      : {}),
-  },
-  {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
-      { "@type": "ListItem", position: 2, name: data.displayName },
-    ],
-  },
-]);
+const head = $derived(data.seoHead ?? data.listingHead);
 </script>
 
 <svelte:head>
-	<title>{title}</title>
-	<meta name="description" content={description} />
-	<link rel="canonical" href={url} />
-	<meta property="og:title" content={title} />
-	<meta property="og:description" content={description} />
-	<meta property="og:type" content="website" />
-	<meta property="og:url" content={url} />
-	<meta name="twitter:title" content={title} />
-	<meta name="twitter:description" content={description} />
-	{#each jsonLd as schema}
-		{@html `<script type="application/ld+json">${JSON.stringify(schema)}</script>`}
-	{/each}
+	{#if head}
+		<title>{head.title}</title>
+		{#each head.meta as tag, index (index)}
+			{#if tag.property}
+				<meta property={tag.property} content={tag.content} />
+			{:else}
+				<meta name={tag.name} content={tag.content} />
+			{/if}
+		{/each}
+		{#each head.links as link, index (index)}
+			<link rel={link.rel} href={link.href} type={link.type} />
+		{/each}
+		<!-- Serialized by @commercengine/seo, which escapes `<`, `>` and `&` for an inline script. -->
+		{#each head.scripts as script, index (index)}
+			{@html `<script type="${script.type}">${script.content}</script>`}
+		{/each}
+	{/if}
 </svelte:head>
 
 <div class="pt-6">

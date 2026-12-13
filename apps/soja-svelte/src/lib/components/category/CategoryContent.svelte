@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { Category, Item, Pagination } from "@commercengine/storefront";
 import { buildFilter } from "$lib/build-filter";
-import { getSdk } from "$lib/storefront";
+import { getPublicSdk } from "$lib/storefront";
 import { PLP_COPY, SHOP_CATEGORIES } from "$lib/site-content";
 import CategoryFilterRow from "./CategoryFilterRow.svelte";
 import PlpHero from "./PlpHero.svelte";
@@ -76,7 +76,7 @@ async function fetchPage() {
   isLoading = true;
   try {
     const filter = buildFilter({}, categoryName);
-    const { data, error } = await getSdk().catalog.searchProducts({
+    const { data, error } = await getPublicSdk().catalog.searchProducts({
       query: "",
       page,
       limit: PAGE_SIZE,

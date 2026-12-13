@@ -1,35 +1,25 @@
 <script lang="ts">
 import ProductContent from "$lib/components/ProductContent.svelte";
-import { SITE_NAME, SITE_URL } from "$lib/seo";
 
 let { data } = $props();
-
-const product = $derived(data.product);
-const title = $derived(product.seo?.title || `${product.name} | ${SITE_NAME}`);
-const description = $derived(
-  product.seo?.description || product.short_description || `Shop ${product.name} from ${SITE_NAME}. Discover timeless elegance with our curated collection of fine jewelry.`,
-);
-const image = $derived(product.images?.[0]?.url_zoom ?? product.images?.[0]?.url_standard ?? "");
-const url = $derived(`${SITE_URL}/product/${product.slug}`);
-
 </script>
 
 <svelte:head>
 	<title>{data.seoHead.title}</title>
-	{#each data.seoHead.meta as tag}
+	{#each data.seoHead.meta as tag, index (index)}
 		{#if tag.property}
 			<meta property={tag.property} content={tag.content} />
 		{:else}
 			<meta name={tag.name} content={tag.content} />
 		{/if}
 	{/each}
-	{#each data.seoHead.links as link}
+	{#each data.seoHead.links as link, index (index)}
 		<link rel={link.rel} href={link.href} type={link.type} />
 	{/each}
-	{#each data.seoHead.scripts as script}
+	<!-- Serialized by @commercengine/seo, which escapes `<`, `>` and `&` for an inline script. -->
+	{#each data.seoHead.scripts as script, index (index)}
 		{@html `<script type="${script.type}">${script.content}</script>`}
 	{/each}
-	{@html `<script type="application/ld+json">${data.breadcrumb}</script>`}
 </svelte:head>
 
 <div class="pt-6">

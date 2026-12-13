@@ -6,10 +6,8 @@
  * so `/product/apex.md` would be claimed by the page route. Writing plain files sidesteps
  * routing altogether.
  */
-import { existsSync, readFileSync, mkdirSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { createCommerceSeo } from "@commercengine/seo";
-import { createCommerceSeoStaticAssets } from "@commercengine/seo/static";
+import { createCommerceSeo, isProductionDeployment } from "@commercengine/seo";
+import { writeCommerceSeoAssets } from "@commercengine/seo/build";
 import { createStorefront, Environment } from "@commercengine/storefront";
 import { loadEnv, requireCredentials } from "./env.mjs";
 
@@ -34,16 +32,13 @@ const seo = createCommerceSeo({
     locale: "en_US",
   },
   routes: { productBase: "/product", categoryBase: "/category" },
-  indexable: true,
+  // This script runs without NODE_ENV, which detection reads as "not production". A build is
+  // production unless the host says it is a preview (VERCEL_ENV, Netlify CONTEXT, a Cloudflare
+  // branch), so robots.txt and the Markdown mirrors agree with the pages' robots meta.
+  indexable: isProductionDeployment({ env: { NODE_ENV: "production", ...process.env } }),
 });
 
-const assets = await createCommerceSeoStaticAssets(seo);
-const staticDir = new URL("../static/", import.meta.url).pathname;
-
-for (const asset of assets) {
-  const target = join(staticDir, asset.pathname.replace(/^\//, ""));
-  mkdirSync(dirname(target), { recursive: true });
-  writeFileSync(target, asset.body);
-}
-
-console.log(`[seo] wrote ${assets.length} assets into static/`);
+// Returns the number of files written: assets stream to disk one bounded batch at a
+// time, so a large catalog never holds every generated Markdown body in memory.
+const written = await writeCommerceSeoAssets(seo, { outDir: "static" });
+console.log(`[seo] wrote ${written} assets into static/`);

@@ -17,7 +17,7 @@ const skeletonIds = ["c1", "c2", "c3", "c4"];
 
 function getItemHref(item: Item): string {
   return routeToHref({
-    path: `/product/${item.product_slug}`,
+    path: `/product/${item.product_slug ?? item.product_id}`,
     search: item.variant_slug ? { variant: item.variant_slug } : undefined,
   });
 }
@@ -82,9 +82,11 @@ function handleWishlistClick(e: MouseEvent, item: Item) {
 								<h3 class="text-sm font-medium text-foreground">
 									{item.variant_name || item.product_name}
 								</h3>
-								<p class="text-sm font-light text-foreground">
-									{formatPrice(item.pricing.selling_price, item.pricing.currency)}
-								</p>
+								{#if item.pricing}
+									<p class="text-sm font-light text-foreground">
+										{formatPrice(item.pricing.selling_price, item.pricing.currency)}
+									</p>
+								{/if}
 							</div>
 						</div>
 					</a>

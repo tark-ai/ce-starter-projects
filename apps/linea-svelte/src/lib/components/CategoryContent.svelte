@@ -4,7 +4,7 @@ import type {
   Pagination as PaginationType,
   SearchProductsBody,
 } from "@commercengine/storefront";
-import { getSdk } from "$lib/storefront";
+import { getPublicSdk } from "$lib/storefront";
 import CategoryHeader from "./CategoryHeader.svelte";
 import FilterSortBar from "./FilterSortBar.svelte";
 import ProductGrid from "./ProductGrid.svelte";
@@ -76,7 +76,7 @@ $effect(() => {
   baseFacetsLoaded = true;
 
   const filter = buildFilter({});
-  const sdk = getSdk();
+  const sdk = getPublicSdk();
 
   sdk.catalog
     .searchProducts({ query: "", page: 1, limit: 1, facets: ["*"], filter })
@@ -109,7 +109,7 @@ $effect(() => {
   }
 
   const filter = buildFilter(currentFilters);
-  const sdk = getSdk();
+  const sdk = getPublicSdk();
 
   isLoading = true;
 

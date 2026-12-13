@@ -6,7 +6,7 @@
  * would not work: a framework router gives `/product/[slug]` priority over any catch-all, so
  * `/product/x.md` would be claimed by the page route.
  */
-import { createCommerceSeo } from "@commercengine/seo";
+import { createCommerceSeo, isProductionDeployment } from "@commercengine/seo";
 import { writeCommerceSeoAssets } from "@commercengine/seo/build";
 import { createStorefront, Environment } from "@commercengine/storefront";
 import { loadEnv, requireCredentials } from "./env.mjs";
@@ -30,9 +30,13 @@ const seo = createCommerceSeo({
     locale: "en_US",
   },
   routes: { productBase: "/product", categoryBase: "/category" },
-  // A local build is not a production deployment, so detection would mark everything noindex.
-  indexable: true,
+  // This script runs without NODE_ENV, which detection reads as "not production". A build is
+  // production unless the host says it is a preview (VERCEL_ENV, Netlify CONTEXT, a Cloudflare
+  // branch), so robots.txt and the Markdown mirrors agree with the pages' robots meta.
+  indexable: isProductionDeployment({ env: { NODE_ENV: "production", ...process.env } }),
 });
 
-const assets = await writeCommerceSeoAssets(seo, { outDir: "static" });
-console.log(`[seo] wrote ${assets.length} assets into static/`);
+// Returns the number of files written: assets stream to disk one bounded batch at a
+// time, so a large catalog never holds every generated Markdown body in memory.
+const written = await writeCommerceSeoAssets(seo, { outDir: "static" });
+console.log(`[seo] wrote ${written} assets into static/`);
