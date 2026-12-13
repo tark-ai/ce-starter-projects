@@ -113,8 +113,10 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
     () =>
       onSessionChange(() => {
         sessionGeneration.current += 1;
-        // Through the queue, so an operation already running cannot write the previous
-        // identity's list back after this reset.
+        // At once, so an operation queued before this change cannot pick its direction from the
+        // previous identity's list; and through the queue, so one already running cannot write
+        // that list back after the reset.
+        confirmed.current = null;
         void enqueue(async () => {
           confirmed.current = null;
         });
@@ -126,8 +128,12 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
   // Deciding add-vs-remove outside the queue reads a snapshot the pending operation
   // has not updated yet, so two rapid clicks pick the same branch twice.
   const toggleMutation = useMutation({
-    mutationFn: ({ productId, variantId }: WishlistTarget) =>
-      enqueue(async () => {
+    mutationFn: ({ productId, variantId }: WishlistTarget) => {
+      const generation = sessionGeneration.current;
+      return enqueue(async () => {
+        // Queued before a session change: its target and direction belong to the previous
+        // identity. Dropped; onError sees the stale generation and reloads the list instead.
+        if (generation !== sessionGeneration.current) throw new Error("Session changed");
         await whenStorefrontReady();
 
         if (!confirmed.current) {
@@ -161,7 +167,8 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
           confirmed.current = null;
           throw new WishlistToggleError(cause, adding);
         }
-      }),
+      });
+    },
     onMutate: () => sessionGeneration.current,
     onSuccess: ({ data, adding }, _variables, generation) => {
       if (isStale(generation)) return;
@@ -186,8 +193,12 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
   });
 
   const removeMutation = useMutation({
-    mutationFn: ({ productId, variantId }: WishlistTarget) =>
-      enqueue(async () => {
+    mutationFn: ({ productId, variantId }: WishlistTarget) => {
+      const generation = sessionGeneration.current;
+      return enqueue(async () => {
+        // Queued before a session change: its target and direction belong to the previous
+        // identity. Dropped; onError sees the stale generation and reloads the list instead.
+        if (generation !== sessionGeneration.current) throw new Error("Session changed");
         await whenStorefrontReady();
         try {
           const { data, error } = await sdk.cart.removeFromWishlist({
@@ -202,7 +213,8 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
           confirmed.current = null;
           throw cause;
         }
-      }),
+      });
+    },
     onMutate: () => sessionGeneration.current,
     onSuccess: (data, _variables, generation) => {
       if (isStale(generation)) return;

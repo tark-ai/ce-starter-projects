@@ -72,5 +72,6 @@ export function getDisplayPricing(
   product: Product,
   selectedVariant?: Variant | null
 ): ProductPricing | null {
-  return selectedVariant?.pricing ?? getDefaultVariant(product)?.pricing ?? product.pricing ?? null;
+  if (selectedVariant) return selectedVariant.pricing ?? null;
+  return getDefaultVariant(product)?.pricing ?? product.pricing ?? null;
 }

@@ -7,7 +7,7 @@ import Footer from "../components/footer/Footer";
 import Header from "../components/header/Header";
 import SEO, { SITE_NAME, SITE_URL } from "../components/Seo";
 import { useCategories, useListSkus, useSearchProducts } from "../lib/hooks";
-import { useCommerceSeoHead } from "../lib/seo";
+import { routes, seo, useCommerceSeoHead } from "../lib/seo";
 
 /**
  * Serialize structured filter state into a filter expression array
@@ -132,7 +132,7 @@ const Category = () => {
   };
 
   const displayName = categoryName ?? category ?? "All Products";
-  const categoryUrl = `${SITE_URL}/category/${category}`;
+  const categoryUrl = `${SITE_URL}${routes.categoryBase}/${category}`;
   const categoryDescription = `${displayName} at ${SITE_NAME}. Discover our curated collection of minimalist jewelry crafted for the modern individual.`;
 
   // Until the package head resolves (categories still loading, an unmatched slug such as "shop",
@@ -148,24 +148,20 @@ const Category = () => {
         ? {
             mainEntity: {
               "@type": "ItemList",
-              itemListElement: skus.slice(0, 20).map((item, i) => ({
+              itemListElement: skus.map((item, i) => ({
                 "@type": "ListItem",
                 position: i + 1,
-                url: `${SITE_URL}/product/${item.product_slug ?? item.product_id}`,
+                url: `${SITE_URL}${routes.productBase}/${item.product_slug ?? item.product_id}`,
                 name: item.product_name,
               })),
             },
           }
         : {}),
     },
-    {
-      "@context": "https://schema.org",
-      "@type": "BreadcrumbList",
-      itemListElement: [
-        { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
-        { "@type": "ListItem", position: 2, name: displayName, item: categoryUrl },
-      ],
-    },
+    seo.breadcrumbJsonLd([
+      { name: "Home", url: SITE_URL },
+      { name: displayName, url: categoryUrl },
+    ]),
   ];
 
   return (

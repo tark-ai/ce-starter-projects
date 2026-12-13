@@ -59,8 +59,8 @@ function commercePreconnect(mode: string): Plugin {
  * to detect, so the build decides and hands the answer to the client SEO instance. A build counts
  * as production unless the host says it is a preview (VERCEL_ENV, Netlify CONTEXT, a Cloudflare
  * branch); a dev server and a `--mode development` build (`build:dev`) never do.
- * scripts/generate-seo-assets.mjs makes the same call, so robots.txt, the Markdown mirrors and
- * every page's robots meta agree.
+ * scripts/generate-seo-assets.mjs makes the same deployment call for `build` (it does not run for
+ * `build:dev`), so robots.txt, the Markdown mirrors and every page's robots meta agree there.
  */
 function isIndexableBuild(command: "build" | "serve", mode: string): boolean {
   return (

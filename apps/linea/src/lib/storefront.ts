@@ -13,7 +13,12 @@ const sessionChange = createSessionChangeNotifier();
 void tokenStorage.getAccessToken().then(sessionChange.prime, () => undefined);
 
 /** Production only when VITE_CE_ENV=production; anything else, unset included, is staging. */
-const useStaging = import.meta.env.VITE_CE_ENV !== "production";
+// A typo fails loudly rather than quietly picking an environment.
+const ceEnv = import.meta.env.VITE_CE_ENV;
+if (ceEnv && ceEnv !== "staging" && ceEnv !== "production") {
+  throw new Error(`VITE_CE_ENV must be "staging" or "production", got "${ceEnv}"`);
+}
+const useStaging = ceEnv !== "production";
 
 export const storefront = createStorefront({
   storeId: import.meta.env.VITE_STORE_ID,
@@ -31,7 +36,7 @@ export const storefront = createStorefront({
     // replaces it through onTokensUpdated → updateTokens. Deferred to run outside the SDK's clear.
     onTokensCleared: () => {
       sessionChange.update(null);
-      setTimeout(() => void sdk.ensureAccessToken().catch(() => undefined), 0);
+      replaceClearedSession();
     },
   },
 });
@@ -93,14 +98,17 @@ export async function initStorefront() {
     (await sdk.session.peekAccessToken()) !== null ||
     (await sdk.session.peekRefreshToken()) !== null;
   let returning = await hasStoredSession();
-  if (returning) {
+  // A definitive refresh rejection ends the session (storefront-sdk 0.17 clears it), which
+  // leaves nothing to refresh: carry on as a first visit. Any other failure (offline, a 5xx)
+  // is retried once after a second, then reported.
+  for (let attempt = 1; returning; attempt++) {
     try {
       await sdk.ensureAccessToken();
+      break;
     } catch (error) {
-      // A definitive refresh rejection ends the session (storefront-sdk clears it), which leaves
-      // nothing to refresh: carry on as a first visit. Anything else is the caller's to report.
-      if (await hasStoredSession()) throw error;
-      returning = false;
+      if (!(await hasStoredSession())) returning = false;
+      else if (attempt === 2) throw error;
+      else await new Promise((resolve) => setTimeout(resolve, 1000));
     }
   }
 
@@ -129,4 +137,24 @@ export async function initStorefront() {
 export function destroyCheckout() {
   checkoutEpoch += 1;
   destroyCheckoutSingleton();
+}
+
+/**
+ * Starts the anonymous session that replaces one storefront-sdk cleared. Until it exists, checkout
+ * keeps the rejected pair, so a failure is retried after 1, 2 and 4 seconds, then reported.
+ */
+function replaceClearedSession(attempt = 0): void {
+  setTimeout(
+    () => {
+      void sdk.ensureAccessToken().catch((error: unknown) => {
+        if (attempt < 3) {
+          replaceClearedSession(attempt + 1);
+          return;
+        }
+        // biome-ignore lint/suspicious/noConsole: a visitor left without a session must not go unnoticed
+        console.error("Could not start a new session after the previous one was cleared:", error);
+      });
+    },
+    attempt === 0 ? 0 : 1000 * 2 ** (attempt - 1)
+  );
 }

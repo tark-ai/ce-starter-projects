@@ -21,7 +21,7 @@ export const storefront = createSvelteKitStorefront({
     sessionChange.update(null);
     // Checkout has no way to drop the rejected pair, so a fresh anonymous session
     // replaces it through onTokensUpdated → updateTokens. Deferred to run outside the SDK's clear.
-    setTimeout(() => void storefront.bootstrap().catch(() => undefined), 0);
+    replaceClearedSession();
   },
 });
 
@@ -95,14 +95,17 @@ export function initStorefront(): Promise<void> {
       (await sdk.session.peekAccessToken()) !== null ||
       (await sdk.session.peekRefreshToken()) !== null;
     let returning = await hasStoredSession();
-    if (returning) {
+    // A definitive refresh rejection ends the session (storefront-sdk 0.17 clears it), which
+    // leaves nothing to refresh: carry on as a first visit. Any other failure (offline, a 5xx)
+    // is retried once after a second, then reported.
+    for (let attempt = 1; returning; attempt++) {
       try {
         await storefront.bootstrap();
+        break;
       } catch (error) {
-        // A definitive refresh rejection ends the session (storefront-sdk clears it), which
-        // leaves nothing to refresh: carry on as a first visit. Anything else retries later.
-        if (await hasStoredSession()) throw error;
-        returning = false;
+        if (!(await hasStoredSession())) returning = false;
+        else if (attempt === 2) throw error;
+        else await new Promise((resolve) => setTimeout(resolve, 1000));
       }
     }
     if (returning) await mountCheckout(sdk);
@@ -123,4 +126,24 @@ export function initStorefront(): Promise<void> {
 export function teardownStorefront() {
   initPromise = null;
   checkout.destroy();
+}
+
+/**
+ * Starts the anonymous session that replaces one storefront-sdk cleared. Until it exists, checkout
+ * keeps the rejected pair, so a failure is retried after 1, 2 and 4 seconds, then reported.
+ */
+function replaceClearedSession(attempt = 0): void {
+  setTimeout(
+    () => {
+      void storefront.bootstrap().catch((error: unknown) => {
+        if (attempt < 3) {
+          replaceClearedSession(attempt + 1);
+          return;
+        }
+        // biome-ignore lint/suspicious/noConsole: a visitor left without a session must not go unnoticed
+        console.error("Could not start a new session after the previous one was cleared:", error);
+      });
+    },
+    attempt === 0 ? 0 : 1000 * 2 ** (attempt - 1)
+  );
 }

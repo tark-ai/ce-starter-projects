@@ -18,15 +18,19 @@ export const entries: EntryGenerator = async () => {
       if (error) {
         // biome-ignore lint/suspicious/noConsole: surface enumeration failures during build
         console.warn("[soja] product slug enumeration failed:", error);
-        break;
+        return slugs;
       }
       for (const product of data?.products ?? []) {
         slugs.push({ slug: product.slug || product.id });
       }
       const nextPage = data?.pagination?.next_page;
-      if (!nextPage || nextPage === page) break;
+      if (!nextPage || nextPage === page) return slugs;
       page = nextPage;
     }
+    // biome-ignore lint/suspicious/noConsole: surface a truncated enumeration during build
+    console.warn(
+      "[soja] product slug enumeration stopped at 200 pages; later products are not prerendered"
+    );
   } catch (error) {
     // biome-ignore lint/suspicious/noConsole: surface enumeration failures during build
     console.warn("[soja] product slug enumeration errored:", error);

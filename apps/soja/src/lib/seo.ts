@@ -66,7 +66,8 @@ async function buildProductHead(
 
 /** The products a listing shows first, as the CollectionPage's `mainEntity`. */
 async function itemListEntity(skus: Item[]) {
-  const listed = skus.slice(0, 20);
+  // Exactly the products the page lists: callers pass the page they rendered.
+  const listed = skus;
   const urls = await Promise.all(
     listed.map((item) =>
       // `product_slug` is optional on listed items; the product route also accepts the id.
@@ -135,12 +136,17 @@ export function useCommerceSeoHead(
   const path = hint?.path;
   const slug = hint?.slug;
   // Rebuilt when the listed products change, not when a render hands over a new array for them.
-  const listedRef = useRef(listed ?? []);
-  listedRef.current = listed ?? [];
-  const listedKey = listedRef.current
-    .slice(0, 20)
-    .map((item) => `${item.product_id}:${item.variant_id ?? ""}`)
+  const listedKey = (listed ?? [])
+    .map(
+      (item) =>
+        `${item.product_id}:${item.variant_id ?? ""}:${item.product_slug ?? ""}:${item.product_name}`
+    )
     .join(",");
+  // Synced after render, not during it. Declared before the head effect, so it runs first.
+  const listedRef = useRef(listed ?? []);
+  useEffect(() => {
+    listedRef.current = listed ?? [];
+  });
 
   useEffect(() => {
     if (!entity) {

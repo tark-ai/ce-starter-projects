@@ -67,13 +67,14 @@ interface WishlistResponse {
 async function onBrowserSession(
   call: () => Promise<WishlistResponse>,
   fallback: string,
-  { repeatOnNewSession }: { repeatOnNewSession: boolean }
+  { repeatOnNewSession, onReplaced }: { repeatOnNewSession: boolean; onReplaced?: () => void }
 ): Promise<WishlistItem[]> {
   await ensureClientSessionBootstrapped();
   let result = await call();
 
   if (result.error && result.response.status === 401) {
     await ensureClientSessionBootstrapped();
+    onReplaced?.();
     if (!repeatOnNewSession) return [];
     result = await call();
   }
@@ -90,25 +91,25 @@ function fetchWishlist() {
   );
 }
 
-function addToWishlist({ productId, variantId }: WishlistTarget) {
+function addToWishlist({ productId, variantId }: WishlistTarget, onReplaced?: () => void) {
   return onBrowserSession(
     () =>
       storefront
         .clientStorefront()
         .cart.addToWishlist({ product_id: productId, variant_id: variantId ?? null }),
     "We couldn't add this item to your wishlist.",
-    { repeatOnNewSession: true }
+    { repeatOnNewSession: true, onReplaced }
   );
 }
 
-function removeWishlistItem({ productId, variantId }: WishlistTarget) {
+function removeWishlistItem({ productId, variantId }: WishlistTarget, onReplaced?: () => void) {
   return onBrowserSession(
     () =>
       storefront
         .clientStorefront()
         .cart.removeFromWishlist({ product_id: productId, variant_id: variantId ?? null }),
     "We couldn't remove this item from your wishlist.",
-    { repeatOnNewSession: false }
+    { repeatOnNewSession: false, onReplaced }
   );
 }
 
@@ -123,6 +124,17 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
     void queryClient.invalidateQueries({ queryKey: WISHLIST_KEY, exact: true });
     return true;
   };
+  // The generation a mutation's answer belongs to: the session it started on or, after a 401,
+  // the session that replaced it (see `onBrowserSession`), whose answer is current.
+  const onCurrentSession =
+    (call: (target: WishlistTarget, onReplaced: () => void) => Promise<WishlistItem[]>) =>
+    async (target: WishlistTarget) => {
+      let generation = sessionGeneration.current;
+      const items = await call(target, () => {
+        generation = sessionGeneration.current;
+      });
+      return { items, generation };
+    };
   const addListeners = useRef(new Set<OnAddListener>());
   const hasShownQueryError = useRef(false);
   const isClient = typeof window !== "undefined";
@@ -160,11 +172,11 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
   );
 
   const addMutation = useMutation({
-    mutationFn: addToWishlist,
+    mutationFn: onCurrentSession(addToWishlist),
     onMutate: () => sessionGeneration.current,
-    onSuccess: (data, _variables, generation) => {
+    onSuccess: ({ items, generation }) => {
       if (isStale(generation)) return;
-      queryClient.setQueryData(WISHLIST_KEY, data);
+      queryClient.setQueryData(WISHLIST_KEY, items);
       for (const fn of addListeners.current) fn();
     },
     onError: (mutationError, _variables, generation) => {
@@ -176,11 +188,11 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
   });
 
   const removeMutation = useMutation({
-    mutationFn: removeWishlistItem,
+    mutationFn: onCurrentSession(removeWishlistItem),
     onMutate: () => sessionGeneration.current,
-    onSuccess: (data, _variables, generation) => {
+    onSuccess: ({ items, generation }) => {
       if (isStale(generation)) return;
-      queryClient.setQueryData(WISHLIST_KEY, data);
+      queryClient.setQueryData(WISHLIST_KEY, items);
     },
     onError: (mutationError, _variables, generation) => {
       if (isStale(generation)) return;

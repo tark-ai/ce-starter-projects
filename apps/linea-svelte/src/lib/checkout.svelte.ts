@@ -75,7 +75,14 @@ class CheckoutStore {
   #flushActions(module: CheckoutModule) {
     const actions = this.#queuedActions;
     this.#queuedActions = [];
-    for (const action of actions) action(module);
+    for (const action of actions) {
+      try {
+        action(module);
+      } catch (error) {
+        // biome-ignore lint/suspicious/noConsole: a dropped cart action must not go unnoticed
+        console.error("Checkout action failed:", error);
+      }
+    }
   }
 
   /** SDK → checkout token sync. Safe before the iframe is ready: checkout buffers it. */

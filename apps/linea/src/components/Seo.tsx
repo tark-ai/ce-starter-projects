@@ -34,7 +34,7 @@ const SEO = ({
   canonical,
   ogImage,
   ogType = "website",
-  noindex = false,
+  noindex = !__SEO_INDEXABLE__,
   jsonLd,
 }: SEOProps) => {
   const fullTitle = title

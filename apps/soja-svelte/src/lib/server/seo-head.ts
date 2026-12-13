@@ -17,7 +17,8 @@ function breadcrumbScript(trail: Array<{ name: string; url: string }>) {
 
 /** The first page of the listing, as the page renders it, for the CollectionPage's `mainEntity`. */
 async function itemListEntity(skus: Item[]) {
-  const listed = skus.slice(0, 20);
+  // Exactly the products the page lists: callers pass the page they rendered.
+  const listed = skus;
   const urls = await Promise.all(
     listed.map((item) =>
       // `product_slug` is optional on listed items; the product route also accepts the id.

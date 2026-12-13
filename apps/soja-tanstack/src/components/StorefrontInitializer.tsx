@@ -64,7 +64,16 @@ export function StorefrontInitializer() {
       const returning =
         (await sdk.session.peekAccessToken()) !== null ||
         (await sdk.session.peekRefreshToken()) !== null;
-      if (returning) await ensureClientSessionBootstrapped();
+      if (returning) {
+        // An ended session already carries on as a first visit inside the helper; what still
+        // throws is transient (offline, a 5xx): retried once after a second, then reported.
+        try {
+          await ensureClientSessionBootstrapped();
+        } catch {
+          await new Promise((resolve) => setTimeout(resolve, 1000));
+          await ensureClientSessionBootstrapped();
+        }
+      }
 
       const [accessToken, refreshToken] = await Promise.all([
         sdk.session.peekAccessToken(),

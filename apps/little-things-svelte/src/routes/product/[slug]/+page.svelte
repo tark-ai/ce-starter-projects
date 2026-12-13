@@ -6,7 +6,7 @@ let { data } = $props();
 
 const product = $derived(data.product);
 // Only used when a transient catalog failure left no product (the load keeps a 200 for it).
-const fallbackTitle = `Product not found | ${SITE_NAME}`;
+const fallbackTitle = `Product unavailable | ${SITE_NAME}`;
 </script>
 
 <svelte:head>
@@ -30,10 +30,10 @@ const fallbackTitle = `Product not found | ${SITE_NAME}`;
 		<title>{fallbackTitle}</title>
 		<!-- A transient catalog failure baked a placeholder: keep it out of the index. -->
 		<meta name="robots" content="noindex, nofollow" />
-		<meta name="description" content="Product not found." />
+		<meta name="description" content="This product couldn't be loaded right now." />
 		<link rel="canonical" href={SITE_URL} />
 		<meta property="og:title" content={fallbackTitle} />
-		<meta property="og:description" content="Product not found." />
+		<meta property="og:description" content="This product couldn't be loaded right now." />
 		<meta property="og:url" content={SITE_URL} />
 		<meta property="og:type" content="product" />
 	{/if}
@@ -46,7 +46,7 @@ const fallbackTitle = `Product not found | ${SITE_NAME}`;
 {:else}
 	<div class="mx-auto max-w-[1400px] px-6 py-24 text-center lg:px-20">
 		<p class="text-sm font-light text-muted-foreground">
-			Product not found. It may have sold out or wandered off.
+			This product couldn't be loaded right now. Please try again in a moment.
 		</p>
 	</div>
 {/if}

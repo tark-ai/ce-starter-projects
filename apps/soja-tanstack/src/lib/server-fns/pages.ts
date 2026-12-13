@@ -150,11 +150,14 @@ export const fetchCategoryPage = createServerFn({ method: "GET" })
     let skus: Item[] = [];
     let pagination: Pagination | undefined;
     let matched: Category | undefined;
+    // A failed read gets no head of its own, so the route keeps the page out of the index.
+    let failed = false;
 
     try {
       const sdk = storefront.publicStorefront();
 
-      const { data: categoriesData } = await sdk.catalog.listCategories();
+      const { data: categoriesData, error: categoriesError } = await sdk.catalog.listCategories();
+      if (categoriesError) throw new Error(categoriesError.message);
       categories = categoriesData?.categories ?? [];
       // Resolve the category identity before touching the catalog, so a later
       // SKU failure can't discard it.
@@ -164,20 +167,27 @@ export const fetchCategoryPage = createServerFn({ method: "GET" })
       if (matched) {
         try {
           const filter = buildFilter({}, matched.name);
-          const { data } = await sdk.catalog.searchProducts({
+          const { data, error } = await sdk.catalog.searchProducts({
             query: "",
             page: 1,
             limit: 12,
             ...(filter.length > 0 ? { filter } : {}),
           });
+          if (error) throw new Error(error.message);
           skus = data?.skus ?? [];
           pagination = data?.pagination;
-        } catch {
+        } catch (error) {
+          failed = true;
           skus = [];
+          // biome-ignore lint/suspicious/noConsole: a failed listing must not go unnoticed
+          console.error("Category listing failed:", slug, error);
         }
       }
-    } catch {
+    } catch (error) {
+      failed = true;
       skus = [];
+      // biome-ignore lint/suspicious/noConsole: a failed listing must not go unnoticed
+      console.error("Category listing failed:", slug, error);
     }
 
     return {
@@ -186,6 +196,10 @@ export const fetchCategoryPage = createServerFn({ method: "GET" })
       pagination,
       categoryName: matched?.name,
       categoryDescription: matched?.description ?? undefined,
-      seoHead: matched ? await categoryPageHead(matched, slug, skus) : await listingPageHead(slug),
+      seoHead: failed
+        ? undefined
+        : matched
+          ? await categoryPageHead(matched, slug, skus)
+          : await listingPageHead(slug),
     };
   });

@@ -9,7 +9,7 @@
  * @returns {string}
  */
 export function categoryDescription(name) {
-  return `${name} at Little Things. A tight, opinionated catalog of things worth owning.`;
+  return `${name} at Little Things. A tight, opinionated selection of everyday goods worth owning.`;
 }
 
 /**

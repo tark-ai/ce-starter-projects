@@ -5,7 +5,12 @@ import { createNextjsStorefront } from "@commercengine/storefront/nextjs";
 
 const storeId = process.env.NEXT_PUBLIC_STORE_ID ?? "";
 const apiKey = process.env.NEXT_PUBLIC_API_KEY ?? "";
-const useStaging = process.env.NEXT_PUBLIC_CE_ENV !== "production";
+// A typo fails loudly rather than quietly picking an environment.
+const ceEnv = process.env.NEXT_PUBLIC_CE_ENV;
+if (ceEnv && ceEnv !== "staging" && ceEnv !== "production") {
+  throw new Error(`NEXT_PUBLIC_CE_ENV must be "staging" or "production", got "${ceEnv}"`);
+}
+const useStaging = ceEnv !== "production";
 
 /** Hosted Checkout runs against the same store and environment as the SDK. */
 export const checkoutConfig = {
@@ -39,7 +44,7 @@ export const storefront = createNextjsStorefront({
     sessionChange.update(null);
     // Checkout has no way to drop the rejected pair, so a fresh anonymous session
     // replaces it through onTokensUpdated → updateTokens. Deferred to run outside the SDK's clear.
-    setTimeout(() => void storefront.bootstrap().catch(() => undefined), 0);
+    replaceClearedSession();
   },
 });
 
@@ -50,4 +55,24 @@ if (typeof window !== "undefined") {
     .clientStorefront()
     .session.peekAccessToken()
     .then(sessionChange.prime, () => undefined);
+}
+
+/**
+ * Starts the anonymous session that replaces one storefront-sdk cleared. Until it exists, checkout
+ * keeps the rejected pair, so a failure is retried after 1, 2 and 4 seconds, then reported.
+ */
+function replaceClearedSession(attempt = 0): void {
+  setTimeout(
+    () => {
+      void storefront.bootstrap().catch((error: unknown) => {
+        if (attempt < 3) {
+          replaceClearedSession(attempt + 1);
+          return;
+        }
+        // biome-ignore lint/suspicious/noConsole: a visitor left without a session must not go unnoticed
+        console.error("Could not start a new session after the previous one was cleared:", error);
+      });
+    },
+    attempt === 0 ? 0 : 1000 * 2 ** (attempt - 1)
+  );
 }

@@ -20,15 +20,19 @@ export const entries: EntryGenerator = async () => {
         // a visible build-log signal (but keep the build green: no throw).
         // biome-ignore lint/suspicious/noConsole: surface catalog enumeration failures during build
         console.warn("[little-things] product slug enumeration failed:", error);
-        break;
+        return slugs;
       }
       for (const product of data?.products ?? []) {
         slugs.push({ slug: product.slug || product.id });
       }
       const nextPage = data?.pagination?.next_page;
-      if (!nextPage || nextPage === page) break;
+      if (!nextPage || nextPage === page) return slugs;
       page = nextPage;
     }
+    // biome-ignore lint/suspicious/noConsole: surface a truncated enumeration during build
+    console.warn(
+      "[little-things] product slug enumeration stopped at 200 pages; later products are not prerendered"
+    );
   } catch (err) {
     // Build stays green without live catalog access, but surface the failure so
     // a catalog outage during the build is visible in the log.

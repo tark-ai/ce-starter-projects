@@ -148,31 +148,40 @@ export const fetchCategoryPage = createServerFn({ method: "GET" })
     let skus: Item[] = [];
     let pagination: Pagination | undefined;
     let matched: Category | undefined;
+    // A failed read gets no head of its own, so the route keeps the page out of the index.
+    let failed = false;
 
     try {
       const sdk = storefront.publicStorefront();
-      const { data: categoriesData } = await sdk.catalog.listCategories();
+      const { data: categoriesData, error: categoriesError } = await sdk.catalog.listCategories();
+      if (categoriesError) throw new Error(categoriesError.message);
       matched = (categoriesData?.categories ?? []).find(
         (c) => c.slug === slug || c.name.toLowerCase().replace(/\s+/g, "-") === slug
       );
 
-      const { data: skusData } = await sdk.catalog.listSkus({
+      const { data: skusData, error: skusError } = await sdk.catalog.listSkus({
         page: 1,
         limit: 20,
         category_id: matched?.id ? [matched.id] : undefined,
       });
+      if (skusError) throw new Error(skusError.message);
       skus = skusData?.skus ?? [];
       pagination = skusData?.pagination;
-    } catch {
+    } catch (error) {
+      failed = true;
       skus = [];
+      // biome-ignore lint/suspicious/noConsole: a failed listing must not go unnoticed
+      console.error("Category listing failed:", slug, error);
     }
 
     return {
       skus,
       pagination,
       categoryName: matched?.name,
-      seoHead: matched
-        ? await categoryPageHead(matched, slug, skus)
-        : await listingPageHead(slug, skus),
+      seoHead: failed
+        ? undefined
+        : matched
+          ? await categoryPageHead(matched, slug, skus)
+          : await listingPageHead(slug, skus),
     };
   });

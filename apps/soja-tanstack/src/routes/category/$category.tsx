@@ -7,7 +7,9 @@ export const Route = createFileRoute("/category/$category")({
   loader: async ({ params }) => {
     try {
       return await fetchCategoryPage({ data: params.category });
-    } catch {
+    } catch (error) {
+      // biome-ignore lint/suspicious/noConsole: a failed listing must not go unnoticed
+      console.error("Category page failed to load:", params.category, error);
       // The listing degrades to an empty grid rather than the error view; kept out of the index.
       return {
         categories: [],
