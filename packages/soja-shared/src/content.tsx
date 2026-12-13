@@ -145,7 +145,7 @@ export function ProductCard({
     <div className={cn("group relative", className)}>
       <LinkComponent
         route={{
-          path: `/product/${item.product_slug}`,
+          path: `/product/${item.product_slug ?? item.product_id}`,
           search: item.variant_slug ? { variant: item.variant_slug } : undefined,
         }}
         className="block"
@@ -181,7 +181,7 @@ export function ProductCard({
                 tone === "onPhoto" ? "text-white/70" : "text-muted-foreground"
               )}
             >
-              {formatPrice(item.pricing.selling_price, item.pricing.currency)}
+              {item.pricing && formatPrice(item.pricing.selling_price, item.pricing.currency)}
             </p>
           </div>
         )}

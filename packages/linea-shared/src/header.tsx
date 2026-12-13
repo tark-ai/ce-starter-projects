@@ -1,6 +1,6 @@
 import { formatPrice } from "@ce/ui/lib/format";
 import { images as defaultImages, IMAGEKIT_ENDPOINT } from "@ce/ui/lib/images";
-import type { Item } from "@commercengine/storefront";
+import type { WishlistItem } from "@commercengine/storefront";
 import { Image as ImageKitImage } from "@imagekit/react";
 import { ArrowRight, X } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -24,7 +24,7 @@ export interface NavigationImages {
 interface NavigationProps {
   LinkComponent: LineaLinkComponent;
   categories: NavigationCategory[];
-  wishlistItems: Item[];
+  wishlistItems: WishlistItem[];
   wishlistCount: number;
   removeFromWishlist: (productId: string, variantId?: string | null) => void;
   registerOnAdd: (listener: () => void) => () => void;
@@ -494,7 +494,7 @@ export function Navigation({
                     <div key={item.sku} className="flex gap-4 group/item">
                       <LinkComponent
                         route={{
-                          path: `/product/${item.product_slug}`,
+                          path: `/product/${item.product_slug ?? item.product_id}`,
                           search: item.variant_slug ? { variant: item.variant_slug } : undefined,
                         }}
                         onClick={() => setOffCanvasType(null)}
@@ -513,7 +513,7 @@ export function Navigation({
                       <div className="flex-1 min-w-0">
                         <LinkComponent
                           route={{
-                            path: `/product/${item.product_slug}`,
+                            path: `/product/${item.product_slug ?? item.product_id}`,
                             search: item.variant_slug ? { variant: item.variant_slug } : undefined,
                           }}
                           onClick={() => setOffCanvasType(null)}
@@ -523,7 +523,8 @@ export function Navigation({
                             {item.variant_name || item.product_name}
                           </p>
                           <p className="text-sm font-light text-muted-foreground">
-                            {formatPrice(item.pricing.selling_price, item.pricing.currency)}
+                            {item.pricing &&
+                              formatPrice(item.pricing.selling_price, item.pricing.currency)}
                           </p>
                         </LinkComponent>
                         <button

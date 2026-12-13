@@ -87,7 +87,7 @@ export function WishlistPanel({ wishlist, LinkComponent, open, onClose }: Wishli
             <ul className="flex flex-col gap-8">
               {items.map((item) => {
                 const route = {
-                  path: `/product/${item.product_slug}`,
+                  path: `/product/${item.product_slug ?? item.product_id}`,
                   search: item.variant_slug ? { variant: item.variant_slug } : undefined,
                 };
 
@@ -114,7 +114,8 @@ export function WishlistPanel({ wishlist, LinkComponent, open, onClose }: Wishli
                         {item.variant_name || item.product_name}
                       </LinkComponent>
                       <p className="text-meta text-muted-foreground">
-                        {formatPrice(item.pricing.selling_price, item.pricing.currency)}
+                        {item.pricing &&
+                          formatPrice(item.pricing.selling_price, item.pricing.currency)}
                       </p>
                       <button
                         type="button"

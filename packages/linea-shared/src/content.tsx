@@ -58,7 +58,7 @@ export function ProductCarousel({
             >
               <LinkComponent
                 route={{
-                  path: `/product/${item.product_slug}`,
+                  path: `/product/${item.product_slug ?? item.product_id}`,
                   search: item.variant_slug ? { variant: item.variant_slug } : undefined,
                 }}
               >
@@ -102,7 +102,8 @@ export function ProductCarousel({
                           {item.variant_name || item.product_name}
                         </h3>
                         <p className="text-sm font-light text-foreground">
-                          {formatPrice(item.pricing.selling_price, item.pricing.currency)}
+                          {item.pricing &&
+                            formatPrice(item.pricing.selling_price, item.pricing.currency)}
                         </p>
                       </div>
                     </div>
