@@ -1,7 +1,7 @@
-/** biome-ignore-all lint/security/noDangerouslySetInnerHtml: JSON-LD at build time */
+/** biome-ignore-all lint/security/noDangerouslySetInnerHtml: JSON-LD escaped by serializeJsonLd */
+import { serializeJsonLd } from "@commercengine/seo";
 import type { Item } from "@commercengine/storefront";
 import { SITE_NAME, SITE_URL } from "@/lib/constants";
-import { safeJsonLd } from "@/lib/safe-json-ld";
 import { storefront } from "@/lib/storefront";
 import { HomeContent } from "./home-content";
 
@@ -50,7 +50,7 @@ export default async function Home() {
         <script
           key={schema["@type"]}
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: safeJsonLd(schema) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }}
         />
       ))}
       <HomeContent initialSkus={skus} />

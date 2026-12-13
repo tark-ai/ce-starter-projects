@@ -1,7 +1,7 @@
 "use client";
 
 import { toast } from "@ce/ui/components/ui/sonner";
-import type { Item } from "@commercengine/storefront";
+import type { WishlistItem } from "@commercengine/storefront";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createContext,
@@ -12,12 +12,12 @@ import {
   useMemo,
   useRef,
 } from "react";
-import { storefront } from "./storefront";
+import { onSessionChange, storefront } from "./storefront";
 
 type OnAddListener = () => void;
 
 interface WishlistContextValue {
-  items: Item[];
+  items: WishlistItem[];
   count: number;
   isLoading: boolean;
   isInWishlist: (productId: string, variantId?: string | null) => boolean;
@@ -62,7 +62,7 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
       const sdk = getSessionSdk();
       const { data, error } = await sdk.cart.getWishlist();
       if (error) throw new Error(error.message);
-      return data ?? { products: [] as Item[] };
+      return data ?? { products: [] as WishlistItem[] };
     },
   });
 
@@ -79,6 +79,16 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
     hasShownQueryError.current = true;
     toast.error(getWishlistErrorMessage(error, "We couldn't load your wishlist."));
   }, [error]);
+
+  // A different shopper (sign-in, sign-out, or a session the SDK cleared after a rejected
+  // refresh) must not see the previous one's list: drop it and read again.
+  useEffect(
+    () =>
+      onSessionChange(() => {
+        void queryClient.resetQueries({ queryKey: WISHLIST_KEY, exact: true });
+      }),
+    [queryClient]
+  );
 
   const addMutation = useMutation({
     mutationFn: async ({

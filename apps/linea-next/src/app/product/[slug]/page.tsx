@@ -1,8 +1,10 @@
-/** biome-ignore-all lint/security/noDangerouslySetInnerHtml: JSON-LD at build time */
+/** biome-ignore-all lint/security/noDangerouslySetInnerHtml: JSON-LD escaped by serializeJsonLd */
 /** biome-ignore-all lint/style/useComponentExportOnlyModules: Next.js page conventions */
+import { type CommerceSeoRouteHint, serializeJsonLd } from "@commercengine/seo";
 import { createProductMetadata, productOpenGraphTags } from "@commercengine/seo/nextjs";
+import type { ProductDetail } from "@commercengine/storefront";
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import { cache, Suspense } from "react";
 import { seo } from "@/lib/seo";
 import { storefront } from "@/lib/storefront";
 import { ProductContent } from "./product-content";
@@ -17,52 +19,67 @@ export async function generateStaticParams() {
   }));
 }
 
+/** The route this file renders, handed to every SEO surface as the hint. */
+function productRoute(slug: string): CommerceSeoRouteHint {
+  return { path: `/product/${slug}`, slug };
+}
+
+/**
+ * `generateMetadata` and the page are separate invocations in the App Router; `cache()` lets them
+ * share one catalog read per request.
+ */
+const loadProduct = cache(async (slug: string): Promise<ProductDetail | undefined> => {
+  const productId = await seo.resolveProductRoute(slug);
+  if (!productId) return undefined;
+
+  const { data } = await storefront
+    .publicStorefront()
+    .catalog.getProductDetail({ product_id: productId });
+  return data?.product;
+});
+
+/**
+ * Product and breadcrumb JSON-LD from one resolved context. The breadcrumb is the page's job:
+ * the package emits the product schema only.
+ */
+async function productJsonLd(product: ProductDetail, slug: string) {
+  const page = await seo.productPage(product, productRoute(slug));
+  const category = product.categories?.[0];
+  const categoryUrl = category ? await seo.categoryUrl(category) : null;
+
+  return [
+    page.jsonLd(),
+    seo.breadcrumbJsonLd([
+      { name: "Home", url: seo.config.site.url },
+      ...(category && categoryUrl ? [{ name: category.name, url: categoryUrl }] : []),
+      { name: product.name, url: page.context.canonicalUrl },
+    ]),
+  ];
+}
+
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const sdk = storefront.publicStorefront();
-  const { data } = await sdk.catalog.getProductDetail({ product_id: slug });
+  const product = await loadProduct(slug);
 
-  if (!data?.product) return { title: "Product Not Found" };
-  return createProductMetadata(seo, data.product);
+  if (!product) return { title: "Product Not Found" };
+  return createProductMetadata(seo, product, productRoute(slug));
 }
 
 export default async function ProductDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const sdk = storefront.publicStorefront();
 
-  const [productResult, similarResult] = await Promise.all([
-    sdk.catalog.getProductDetail({ product_id: slug }),
+  const [product, similarResult] = await Promise.all([
+    loadProduct(slug),
     sdk.catalog.listSimilarProducts({ product_id: [slug] }),
   ]);
 
-  const product = productResult.data?.product;
   const similarItems = similarResult.data?.products ?? [];
-
-  const [productJsonLd, breadcrumbJsonLd] = product
-    ? await Promise.all([
-        seo.productJsonLd(product),
-        Promise.resolve(
-          seo.breadcrumbJsonLd([
-            { name: "Home", url: seo.config.site.url },
-            ...(product.categories?.[0]
-              ? [
-                  {
-                    name: product.categories[0].name,
-                    url: (await seo.categoryUrl(product.categories[0])) ?? seo.config.site.url,
-                  },
-                ]
-              : []),
-            { name: product.name, url: (await seo.productUrl(product)) ?? seo.config.site.url },
-          ])
-        ),
-      ])
-    : [null, null];
-
-  const jsonLd = productJsonLd && breadcrumbJsonLd ? [productJsonLd, breadcrumbJsonLd] : [];
+  const jsonLd = product ? await productJsonLd(product, slug) : [];
 
   return (
     <>
@@ -74,7 +91,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
         <script
           key={schema["@type"]}
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }}
         />
       ))}
       <Suspense fallback={<div className="min-h-screen bg-background" />}>

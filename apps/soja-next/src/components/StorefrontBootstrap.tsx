@@ -1,30 +1,41 @@
 "use client";
 
-import { initCheckout } from "@commercengine/checkout";
-import { destroyCheckout } from "@commercengine/checkout/react";
+import { destroyCheckout, initCheckout } from "@commercengine/checkout";
 import { useEffect } from "react";
-import { storefront } from "@/lib/storefront";
+import { checkoutConfig, storefront } from "@/lib/storefront";
 
+/**
+ * Establishes the browser session and starts Hosted Checkout.
+ *
+ * A returning visitor's stored token may have expired, so the SDK settles it first (no request
+ * while it is still valid) and checkout receives a current token: the SDK and the iframe never
+ * refresh with the same refresh token. A first visit has nothing to refresh, so checkout starts
+ * immediately and the session bootstraps alongside it; the new tokens reach the iframe through the
+ * storefront config's `onTokensUpdated` → `getCheckout().updateTokens()`, which checkout buffers
+ * until its iframe can receive.
+ */
 export function StorefrontBootstrap() {
   useEffect(() => {
     let active = true;
 
     async function init() {
-      await storefront.bootstrap();
-
       const sdk = storefront.clientStorefront();
-      const accessToken = await sdk.getAccessToken();
-      const refreshToken = await sdk.session.peekRefreshToken();
+      // Passive reads throughout: `peek*` never mints or refreshes.
+      const returning = (await sdk.session.peekAccessToken()) !== null;
+      if (returning) await storefront.bootstrap();
 
+      const [accessToken, refreshToken] = await Promise.all([
+        sdk.session.peekAccessToken(),
+        sdk.session.peekRefreshToken(),
+      ]);
+
+      // Unmounted meanwhile (React StrictMode runs effects twice in development, and Fast Refresh
+      // remounts). The cleanup already ran; the surviving mount owns the iframe.
       if (!active) return;
 
+      // Replaces any existing instance, so a remount never leaves two iframes behind.
       initCheckout({
-        storeId: process.env.NEXT_PUBLIC_STORE_ID ?? "",
-        apiKey: process.env.NEXT_PUBLIC_API_KEY ?? "",
-        environment:
-          process.env.NEXT_PUBLIC_CE_ENV === "staging" || !process.env.NEXT_PUBLIC_CE_ENV
-            ? "staging"
-            : "production",
+        ...checkoutConfig,
         authMode: "provided",
         accessToken: accessToken ?? undefined,
         refreshToken: refreshToken ?? undefined,
@@ -32,6 +43,8 @@ export function StorefrontBootstrap() {
           void sdk.setTokens(accessToken, refreshToken);
         },
       });
+
+      if (!returning) await storefront.bootstrap();
     }
 
     init().catch((error) => {
