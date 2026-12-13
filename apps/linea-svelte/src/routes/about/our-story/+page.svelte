@@ -1,9 +1,9 @@
 <script lang="ts">
-import { SITE_NAME, SITE_URL } from "$lib/seo";
+import { SITE_NAME, SITE_URL } from "#lib/seo.js";
 import { images } from "@ce/ui/lib/images";
-import ContentSection from "$lib/components/about/ContentSection.svelte";
-import ImageTextBlock from "$lib/components/about/ImageTextBlock.svelte";
-import PageHeader from "$lib/components/about/PageHeader.svelte";
+import ContentSection from "#lib/components/about/ContentSection.svelte";
+import ImageTextBlock from "#lib/components/about/ImageTextBlock.svelte";
+import PageHeader from "#lib/components/about/PageHeader.svelte";
 
 const title = `Our Story | ${SITE_NAME}`;
 const description = "Discover the story behind LINEA — a journey of passion, craftsmanship, and timeless elegance in fine jewelry.";

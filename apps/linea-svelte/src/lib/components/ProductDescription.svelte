@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { Product } from "@commercengine/storefront";
 import { ChevronDown, ChevronUp } from "lucide-svelte";
-import ReviewProduct from "$lib/components/ReviewProduct.svelte";
+import ReviewProduct from "#lib/components/ReviewProduct.svelte";
 
 interface Props {
   product: Product;

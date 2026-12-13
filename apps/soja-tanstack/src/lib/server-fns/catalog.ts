@@ -9,9 +9,7 @@ export const fetchCategories = createServerFn({ method: "GET" }).handler(async (
 });
 
 export const fetchListSkus = createServerFn({ method: "GET" })
-  .inputValidator(
-    (d: { page?: number; limit?: number; category_id?: string[] } | undefined) => d ?? {}
-  )
+  .validator((d: { page?: number; limit?: number; category_id?: string[] } | undefined) => d ?? {})
   .handler(async ({ data }) => {
     const sdk = storefront.publicStorefront();
     const { data: result, error } = await sdk.catalog.listSkus({
@@ -24,7 +22,7 @@ export const fetchListSkus = createServerFn({ method: "GET" })
   });
 
 export const fetchProductDetail = createServerFn({ method: "GET" })
-  .inputValidator((d: string) => d)
+  .validator((d: string) => d)
   .handler(async ({ data }) => {
     const sdk = storefront.publicStorefront();
     const { data: result, error } = await sdk.catalog.getProductDetail({ product_id: data });
@@ -33,7 +31,7 @@ export const fetchProductDetail = createServerFn({ method: "GET" })
   });
 
 export const fetchSimilarProducts = createServerFn({ method: "GET" })
-  .inputValidator((d: string) => d)
+  .validator((d: string) => d)
   .handler(async ({ data }) => {
     const sdk = storefront.publicStorefront();
     const { data: result, error } = await sdk.catalog.listSimilarProducts({ product_id: [data] });

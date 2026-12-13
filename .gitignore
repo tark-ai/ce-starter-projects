@@ -43,3 +43,5 @@ build
 
 # Astro writes a lastUpdateCheck timestamp here; it churns per machine.
 apps/*/.astro/settings.json
+# `astro preview` (Astro 7) records its pid and port here while it runs.
+apps/*/.astro/preview.json

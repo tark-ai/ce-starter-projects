@@ -1,11 +1,11 @@
 <script lang="ts">
 import { images } from "@ce/soja-ui/lib/images";
-import BrandPillars from "$lib/components/home/BrandPillars.svelte";
-import FeaturedProducts from "$lib/components/home/FeaturedProducts.svelte";
-import Hero from "$lib/components/home/Hero.svelte";
-import Testimonial from "$lib/components/home/Testimonial.svelte";
-import { DEFAULT_DESCRIPTION, FRAMEWORK, SITE_NAME, SITE_URL } from "$lib/seo";
-import { HOME_COPY } from "$lib/site-content";
+import BrandPillars from "#lib/components/home/BrandPillars.svelte";
+import FeaturedProducts from "#lib/components/home/FeaturedProducts.svelte";
+import Hero from "#lib/components/home/Hero.svelte";
+import Testimonial from "#lib/components/home/Testimonial.svelte";
+import { DEFAULT_DESCRIPTION, FRAMEWORK, SITE_NAME, SITE_URL } from "#lib/seo.js";
+import { HOME_COPY } from "#lib/site-content.js";
 
 let { data } = $props();
 

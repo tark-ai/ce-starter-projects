@@ -1,4 +1,4 @@
-import { PLP_COPY } from "$lib/site-content";
+import { PLP_COPY } from "#lib/site-content.js";
 
 export const SITE_URL = "https://soja-svelte.demo.commercengine.com";
 export const SITE_NAME = "Soja";

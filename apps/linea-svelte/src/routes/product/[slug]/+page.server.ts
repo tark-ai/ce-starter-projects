@@ -1,6 +1,6 @@
 import { error } from "@sveltejs/kit";
-import { productSeoHead } from "$lib/server/seo-head";
-import { serverStorefront } from "$lib/server/storefront";
+import { productSeoHead } from "#lib/server/seo-head.js";
+import { serverStorefront } from "#lib/server/storefront.js";
 import type { PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async ({ params, url }) => {

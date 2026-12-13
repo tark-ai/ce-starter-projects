@@ -1,11 +1,11 @@
 <script lang="ts">
 import { formatPrice } from "@ce/soja-ui/lib/format";
 import type { Variant, VariantOption } from "@commercengine/storefront";
-import { checkout } from "$lib/checkout.svelte";
-import { getProductTags, type SojaProductDetail, splitDescription } from "$lib/product-meta";
-import { cn } from "$lib/utils";
-import { getDisplayPricing, getOptionSelectionValue, getVariantOption } from "$lib/variants";
-import { wishlist } from "$lib/wishlist.svelte";
+import { checkout } from "#lib/checkout.svelte.js";
+import { getProductTags, type SojaProductDetail, splitDescription } from "#lib/product-meta.js";
+import { cn } from "#lib/utils.js";
+import { getDisplayPricing, getOptionSelectionValue, getVariantOption } from "#lib/variants.js";
+import { wishlist } from "#lib/wishlist.svelte.js";
 import WishlistButton from "../WishlistButton.svelte";
 import QuantityStepper from "./QuantityStepper.svelte";
 

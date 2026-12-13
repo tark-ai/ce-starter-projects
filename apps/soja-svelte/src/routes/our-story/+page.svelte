@@ -1,7 +1,7 @@
 <script lang="ts">
-import AboutContent from "$lib/components/about/AboutContent.svelte";
-import { SITE_NAME, SITE_URL } from "$lib/seo";
-import { ABOUT_COPY } from "$lib/site-content";
+import AboutContent from "#lib/components/about/AboutContent.svelte";
+import { SITE_NAME, SITE_URL } from "#lib/seo.js";
+import { ABOUT_COPY } from "#lib/site-content.js";
 
 const TITLE = `Behind the brand | ${SITE_NAME}`;
 const DESCRIPTION = ABOUT_COPY.subtitle;

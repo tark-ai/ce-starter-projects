@@ -1,6 +1,6 @@
 import { getCheckoutOrigin } from "@commercengine/checkout";
-import { serverStorefront } from "$lib/server/storefront";
-import { checkoutEnvironment, storefrontConfig } from "$lib/storefront-config";
+import { serverStorefront } from "#lib/server/storefront.js";
+import { checkoutEnvironment, storefrontConfig } from "#lib/storefront-config.js";
 import type { LayoutServerLoad } from "./$types";
 
 export const prerender = true;

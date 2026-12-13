@@ -3,10 +3,10 @@ import { formatPrice } from "@ce/ui/lib/format";
 import { images as defaultImages } from "@ce/ui/lib/images";
 import { ArrowRight, X } from "lucide-svelte";
 import { goto } from "$app/navigation";
-import { checkout } from "$lib/checkout.svelte";
-import type { LineaRoute } from "$lib/linea-routing";
-import { routeToHref } from "$lib/linea-routing";
-import { wishlist } from "$lib/wishlist.svelte";
+import { checkout } from "#lib/checkout.svelte.js";
+import type { LineaRoute } from "#lib/linea-routing.js";
+import { routeToHref } from "#lib/linea-routing.js";
+import { wishlist } from "#lib/wishlist.svelte.js";
 
 interface Props {
   categories: Array<{ name: string; slug?: string | null }>;

@@ -3,7 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { storefront } from "@/lib/storefront";
 
 export const searchProducts = createServerFn({ method: "POST" })
-  .inputValidator(
+  .validator(
     (d: {
       query?: string;
       page?: number;

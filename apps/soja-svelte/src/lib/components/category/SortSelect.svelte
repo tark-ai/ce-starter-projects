@@ -1,5 +1,5 @@
 <script lang="ts">
-import { SORT_OPTIONS } from "$lib/sort-options";
+import { SORT_OPTIONS } from "#lib/sort-options.js";
 
 interface Props {
   value: string;

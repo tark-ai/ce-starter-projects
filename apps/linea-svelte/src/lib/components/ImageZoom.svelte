@@ -1,6 +1,6 @@
 <script lang="ts">
 import { X } from "lucide-svelte";
-import StorefrontImage from "$lib/components/StorefrontImage.svelte";
+import StorefrontImage from "#lib/components/StorefrontImage.svelte";
 
 interface Props {
   images: Array<{

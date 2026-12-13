@@ -1,6 +1,6 @@
 <script lang="ts">
 import { imagePaths } from "@ce/ui/lib/images";
-import { ikResponsive } from "$lib/imagekit";
+import { ikResponsive } from "#lib/imagekit.js";
 
 const earrings = ikResponsive(imagePaths.earringsCollection);
 const bracelet = ikResponsive(imagePaths.linkBracelet);

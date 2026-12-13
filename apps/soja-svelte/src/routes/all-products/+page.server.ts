@@ -1,4 +1,4 @@
-import { serverStorefront } from "$lib/server/storefront";
+import { serverStorefront } from "#lib/server/storefront.js";
 import type { PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async () => {

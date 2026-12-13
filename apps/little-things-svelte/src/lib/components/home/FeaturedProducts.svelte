@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { Item } from "@commercengine/storefront";
-import { routeToHref } from "$lib/little-things-routing";
+import { routeToHref } from "#lib/little-things-routing.js";
 import StorefrontImage from "../StorefrontImage.svelte";
 
 interface Props {

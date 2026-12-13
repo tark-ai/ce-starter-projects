@@ -1,8 +1,8 @@
 <script lang="ts">
 import { formatPrice } from "@ce/soja-ui/lib/format";
 import { X } from "lucide-svelte";
-import { routeToHref } from "$lib/soja-routing";
-import { wishlist } from "$lib/wishlist.svelte";
+import { routeToHref } from "#lib/soja-routing.js";
+import { wishlist } from "#lib/wishlist.svelte.js";
 import StorefrontImage from "./StorefrontImage.svelte";
 
 interface Props {

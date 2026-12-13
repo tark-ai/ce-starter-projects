@@ -4,7 +4,7 @@ import type {
   Pagination as PaginationType,
   SearchProductsBody,
 } from "@commercengine/storefront";
-import { getPublicSdk } from "$lib/storefront";
+import { getPublicSdk } from "#lib/storefront.js";
 import FilterSortBar from "./FilterSortBar.svelte";
 import PlpHero from "./PlpHero.svelte";
 import ProductGrid from "./ProductGrid.svelte";

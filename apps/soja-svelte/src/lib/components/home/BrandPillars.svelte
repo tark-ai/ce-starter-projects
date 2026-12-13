@@ -1,6 +1,6 @@
 <script lang="ts">
 import { images } from "@ce/soja-ui/lib/images";
-import { cn } from "$lib/utils";
+import { cn } from "#lib/utils.js";
 import Reveal from "../Reveal.svelte";
 
 const PILLARS = [

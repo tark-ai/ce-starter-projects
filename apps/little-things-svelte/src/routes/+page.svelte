@@ -1,10 +1,10 @@
 <script lang="ts">
-import { ARTICLES } from "$lib/blog-data";
-import BrowseCategories from "$lib/components/home/BrowseCategories.svelte";
-import FeaturedProducts from "$lib/components/home/FeaturedProducts.svelte";
-import Hero from "$lib/components/home/Hero.svelte";
-import LatestArticles from "$lib/components/home/LatestArticles.svelte";
-import { DEFAULT_DESCRIPTION, FRAMEWORK, SITE_NAME, SITE_URL } from "$lib/seo";
+import { ARTICLES } from "#lib/blog-data.js";
+import BrowseCategories from "#lib/components/home/BrowseCategories.svelte";
+import FeaturedProducts from "#lib/components/home/FeaturedProducts.svelte";
+import Hero from "#lib/components/home/Hero.svelte";
+import LatestArticles from "#lib/components/home/LatestArticles.svelte";
+import { DEFAULT_DESCRIPTION, FRAMEWORK, SITE_NAME, SITE_URL } from "#lib/seo.js";
 
 let { data } = $props();
 

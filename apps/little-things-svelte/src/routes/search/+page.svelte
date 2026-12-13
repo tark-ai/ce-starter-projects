@@ -4,13 +4,13 @@ import type {
   Pagination as PaginationType,
   SearchProductsBody,
 } from "@commercengine/storefront";
-import { browser } from "$app/environment";
+import { browser } from "$app/env";
 import { page as pageState } from "$app/state";
-import FilterSortBar from "$lib/components/category/FilterSortBar.svelte";
-import PlpHero from "$lib/components/category/PlpHero.svelte";
-import ProductGrid from "$lib/components/category/ProductGrid.svelte";
-import { SITE_NAME, SITE_URL } from "$lib/seo";
-import { getPublicSdk } from "$lib/storefront";
+import FilterSortBar from "#lib/components/category/FilterSortBar.svelte";
+import PlpHero from "#lib/components/category/PlpHero.svelte";
+import ProductGrid from "#lib/components/category/ProductGrid.svelte";
+import { SITE_NAME, SITE_URL } from "#lib/seo.js";
+import { getPublicSdk } from "#lib/storefront.js";
 
 let skus = $state<Item[]>([]);
 let pagination = $state<PaginationType | undefined>(undefined);

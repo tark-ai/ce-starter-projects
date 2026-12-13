@@ -2,10 +2,10 @@
 import { formatPrice } from "@ce/little-things-ui/lib/format";
 import { Heart, Menu, Search, ShoppingBag, X } from "lucide-svelte";
 import { goto } from "$app/navigation";
-import { checkout } from "$lib/checkout.svelte";
-import type { LittleThingsRoute } from "$lib/little-things-routing";
-import { routeToHref } from "$lib/little-things-routing";
-import { wishlist } from "$lib/wishlist.svelte";
+import { checkout } from "#lib/checkout.svelte.js";
+import type { LittleThingsRoute } from "#lib/little-things-routing.js";
+import { routeToHref } from "#lib/little-things-routing.js";
+import { wishlist } from "#lib/wishlist.svelte.js";
 import StorefrontImage from "./StorefrontImage.svelte";
 import Logo from "./Logo.svelte";
 

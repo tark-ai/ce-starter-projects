@@ -1,7 +1,7 @@
 <script lang="ts">
-import CategoryContent from "$lib/components/category/CategoryContent.svelte";
-import { SITE_NAME, SITE_URL } from "$lib/seo";
-import { PLP_COPY } from "$lib/site-content";
+import CategoryContent from "#lib/components/category/CategoryContent.svelte";
+import { SITE_NAME, SITE_URL } from "#lib/seo.js";
+import { PLP_COPY } from "#lib/site-content.js";
 
 let { data } = $props();
 

@@ -1,23 +1,23 @@
 <script lang="ts">
 import type { Item } from "@commercengine/storefront";
 import { page as pageState } from "$app/state";
-import { replaceState } from "$app/navigation";
-import DetailAccordions from "$lib/components/product/DetailAccordions.svelte";
-import HowToUse from "$lib/components/product/HowToUse.svelte";
-import ProductImageGallery from "$lib/components/product/ProductImageGallery.svelte";
-import ProductInfo from "$lib/components/product/ProductInfo.svelte";
-import RelatedProducts from "$lib/components/product/RelatedProducts.svelte";
-import Reveal from "$lib/components/Reveal.svelte";
-import type { SojaProductDetail } from "$lib/product-meta";
-import { SITE_NAME, SITE_URL } from "$lib/seo";
-import { getPublicSdk } from "$lib/storefront";
+import { goto } from "$app/navigation";
+import DetailAccordions from "#lib/components/product/DetailAccordions.svelte";
+import HowToUse from "#lib/components/product/HowToUse.svelte";
+import ProductImageGallery from "#lib/components/product/ProductImageGallery.svelte";
+import ProductInfo from "#lib/components/product/ProductInfo.svelte";
+import RelatedProducts from "#lib/components/product/RelatedProducts.svelte";
+import Reveal from "#lib/components/Reveal.svelte";
+import type { SojaProductDetail } from "#lib/product-meta.js";
+import { SITE_NAME, SITE_URL } from "#lib/seo.js";
+import { getPublicSdk } from "#lib/storefront.js";
 import {
   findVariantBySelection,
   getDefaultVariant,
   getVariantOptionSelection,
   hasAllOptionsSelected,
   optionQueryParamKey,
-} from "$lib/variants";
+} from "#lib/variants.js";
 
 let { data } = $props();
 
@@ -46,7 +46,10 @@ const product = $derived(data.product ?? recoveredHere?.product ?? null);
 const similarItems = $derived(
   data.product ? data.similarItems : (recoveredHere?.similarItems ?? [])
 );
-const params = $derived(pageState.url.searchParams);
+// Kit 3 keeps `page.url` on the loaded URL after a shallow `goto` and reports the shallow
+// target as `page.shallow.url`. The selected variant lives in that URL's query string.
+const currentUrl = $derived(pageState.shallow?.url ?? pageState.url);
+const params = $derived(currentUrl.searchParams);
 
 async function recoverProduct(slug: string) {
   const seq = ++requestSeq;
@@ -138,14 +141,14 @@ const displayImages = $derived(
 
 function applySearch(next: URLSearchParams) {
   const query = next.toString();
-  replaceState(`/product/${data.slug}${query ? `?${query}` : ""}`, {});
+  void goto(`/product/${data.slug}${query ? `?${query}` : ""}`, { shallow: true, replace: true, state: {} });
 }
 
 // The URL is the single source of truth, so a shared link reopens the same variant.
 $effect(() => {
   if (!product?.has_variant) return;
 
-  const next = new URLSearchParams(params);
+  const next = new URLSearchParams(params.toString());
 
   if (optionKeys.length === 0) {
     const bootstrap = variantFromUrl ?? getDefaultVariant(product);
@@ -209,7 +212,7 @@ $effect(() => {
 });
 
 function onoptionchange(optionKey: string, optionValue: string) {
-  const next = new URLSearchParams(params);
+  const next = new URLSearchParams(params.toString());
   next.set(optionQueryParamKey(optionKey), optionValue);
 
   const selection: Record<string, string> = {};

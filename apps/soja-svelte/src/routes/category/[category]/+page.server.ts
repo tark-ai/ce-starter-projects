@@ -1,7 +1,7 @@
 import type { Category } from "@commercengine/storefront";
-import { buildFilter } from "$lib/build-filter";
-import { categorySeoHead, listingSeoHead } from "$lib/server/seo-head";
-import { serverStorefront } from "$lib/server/storefront";
+import { buildFilter } from "#lib/build-filter.js";
+import { categorySeoHead, listingSeoHead } from "#lib/server/seo-head.js";
+import { serverStorefront } from "#lib/server/storefront.js";
 import type { PageServerLoad } from "./$types";
 
 export const load: PageServerLoad = async ({ params, url }) => {

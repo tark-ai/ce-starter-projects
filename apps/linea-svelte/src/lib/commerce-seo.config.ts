@@ -1,5 +1,5 @@
 import { defineCommerceSeoConfig } from "@commercengine/seo/config";
-import { SITE_NAME, SITE_URL } from "$lib/seo";
+import { SITE_NAME, SITE_URL } from "#lib/seo.js";
 
 /**
  * Site identity and public routes, shared by @commercengine/seo and @commercengine/ai.

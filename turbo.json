@@ -25,7 +25,6 @@
         "postcss.config.js",
         "postcss.config.mjs",
         "astro.config.mjs",
-        "svelte.config.js",
         "scripts/**",
         ".env",
         ".env.*",

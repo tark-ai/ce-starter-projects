@@ -1,9 +1,9 @@
 <script lang="ts">
-import { ARTICLES } from "$lib/blog-data";
-import ArticleCard from "$lib/components/blog/ArticleCard.svelte";
-import BlogHero from "$lib/components/blog/BlogHero.svelte";
-import TagFilterRow from "$lib/components/blog/TagFilterRow.svelte";
-import { SITE_NAME, SITE_URL } from "$lib/seo";
+import { ARTICLES } from "#lib/blog-data.js";
+import ArticleCard from "#lib/components/blog/ArticleCard.svelte";
+import BlogHero from "#lib/components/blog/BlogHero.svelte";
+import TagFilterRow from "#lib/components/blog/TagFilterRow.svelte";
+import { SITE_NAME, SITE_URL } from "#lib/seo.js";
 
 let activeTag = $state<string | null>(null);
 

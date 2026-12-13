@@ -1,6 +1,6 @@
 <script lang="ts">
-import { type SojaRoute, routeToHref } from "$lib/soja-routing";
-import { cn } from "$lib/utils";
+import { type SojaRoute, routeToHref } from "#lib/soja-routing.js";
+import { cn } from "#lib/utils.js";
 
 interface Props {
   label: string;

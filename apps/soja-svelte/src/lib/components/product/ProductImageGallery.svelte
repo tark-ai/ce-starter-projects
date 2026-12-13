@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { ProductImage } from "@commercengine/storefront";
-import { cn } from "$lib/utils";
+import { cn } from "#lib/utils.js";
 import StorefrontImage from "../StorefrontImage.svelte";
 
 interface Props {

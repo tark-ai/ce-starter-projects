@@ -1,7 +1,7 @@
 import { error } from "@sveltejs/kit";
-import type { SojaProductDetail } from "$lib/product-meta";
-import { productSeoHead } from "$lib/server/seo-head";
-import { serverStorefront } from "$lib/server/storefront";
+import type { SojaProductDetail } from "#lib/product-meta.js";
+import { productSeoHead } from "#lib/server/seo-head.js";
+import { serverStorefront } from "#lib/server/storefront.js";
 import type { EntryGenerator, PageServerLoad } from "./$types";
 
 // Enumerate every slug so the static build prerenders all product pages, not

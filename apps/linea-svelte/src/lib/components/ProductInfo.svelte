@@ -2,10 +2,10 @@
 import { formatPrice } from "@ce/ui/lib/format";
 import type { Product, VariantOption } from "@commercengine/storefront";
 import { Heart, Minus, Plus } from "lucide-svelte";
-import { checkout } from "$lib/checkout.svelte";
-import { routeToHref } from "$lib/linea-routing";
-import { getDisplayPricing, getOptionSelectionValue, getVariantOption } from "$lib/variants";
-import { wishlist } from "$lib/wishlist.svelte";
+import { checkout } from "#lib/checkout.svelte.js";
+import { routeToHref } from "#lib/linea-routing.js";
+import { getDisplayPricing, getOptionSelectionValue, getVariantOption } from "#lib/variants.js";
+import { wishlist } from "#lib/wishlist.svelte.js";
 
 interface Props {
   product: Product;

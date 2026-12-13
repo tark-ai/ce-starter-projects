@@ -2,9 +2,9 @@
 import { formatPrice } from "@ce/little-things-ui/lib/format";
 import type { Product, VariantOption } from "@commercengine/storefront";
 import { Heart } from "lucide-svelte";
-import { checkout } from "$lib/checkout.svelte";
-import { getDisplayPricing, getOptionSelectionValue, getVariantOption } from "$lib/variants";
-import { wishlist } from "$lib/wishlist.svelte";
+import { checkout } from "#lib/checkout.svelte.js";
+import { getDisplayPricing, getOptionSelectionValue, getVariantOption } from "#lib/variants.js";
+import { wishlist } from "#lib/wishlist.svelte.js";
 
 interface Props {
   product: Product;

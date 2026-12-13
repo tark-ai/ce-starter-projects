@@ -1,6 +1,6 @@
 <script lang="ts">
 import { images } from "@ce/soja-ui/lib/images";
-import type { SojaRoute } from "$lib/soja-routing";
+import type { SojaRoute } from "#lib/soja-routing.js";
 import EyebrowLink from "../EyebrowLink.svelte";
 import PhotoBand from "../PhotoBand.svelte";
 

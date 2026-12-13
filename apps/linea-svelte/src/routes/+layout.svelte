@@ -4,12 +4,12 @@ import type { Snippet } from "svelte";
 import { goto } from "$app/navigation";
 import { page } from "$app/state";
 import { onMount } from "svelte";
-import Footer from "$lib/components/Footer.svelte";
-import Navigation from "$lib/components/Navigation.svelte";
-import PoweredByBadge from "$lib/components/PoweredByBadge.svelte";
-import { OG_IMAGE, SITE_NAME, TWITTER_SITE } from "$lib/seo";
-import { initStorefront, storefront, teardownStorefront } from "$lib/storefront";
-import { wishlist } from "$lib/wishlist.svelte";
+import Footer from "#lib/components/Footer.svelte";
+import Navigation from "#lib/components/Navigation.svelte";
+import PoweredByBadge from "#lib/components/PoweredByBadge.svelte";
+import { OG_IMAGE, SITE_NAME, TWITTER_SITE } from "#lib/seo.js";
+import { initStorefront, storefront, teardownStorefront } from "#lib/storefront.js";
+import { wishlist } from "#lib/wishlist.svelte.js";
 import type { LayoutData } from "./$types";
 
 let { data, children }: { data: LayoutData; children: Snippet } = $props();
@@ -31,7 +31,7 @@ onMount(() => {
     import("@commercengine/ai/webmcp"),
     import("@commercengine/ai/checkout"),
     import("@commercengine/checkout"),
-    import("$lib/commerce-seo.config"),
+    import("#lib/commerce-seo.config.js"),
   ])
     .then(([{ registerCommerceWebMcp }, { createHostedCheckoutBridge }, { getCheckout }, { routes, site }]) =>
       registerCommerceWebMcp({

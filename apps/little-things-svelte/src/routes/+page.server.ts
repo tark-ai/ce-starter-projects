@@ -1,6 +1,6 @@
 import { serializeJsonLd } from "@commercengine/seo/sveltekit";
-import { DEFAULT_DESCRIPTION, FRAMEWORK, SITE_NAME, SITE_URL } from "$lib/seo";
-import { serverStorefront } from "$lib/server/storefront";
+import { DEFAULT_DESCRIPTION, FRAMEWORK, SITE_NAME, SITE_URL } from "#lib/seo.js";
+import { serverStorefront } from "#lib/server/storefront.js";
 import type { PageServerLoad } from "./$types";
 
 // Serialized by @commercengine/seo, which escapes `<`, `>` and `&` for an inline script.

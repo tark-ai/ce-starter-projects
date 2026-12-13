@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { Item } from "@commercengine/storefront";
-import type { SojaRoute } from "$lib/soja-routing";
+import type { SojaRoute } from "#lib/soja-routing.js";
 import EyebrowLink from "../EyebrowLink.svelte";
 import ProductCard from "../ProductCard.svelte";
 import Reveal from "../Reveal.svelte";

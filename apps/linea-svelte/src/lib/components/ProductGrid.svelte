@@ -1,8 +1,8 @@
 <script lang="ts">
 import { formatPrice } from "@ce/ui/lib/format";
 import type { Item, Pagination as PaginationType, ProductImage } from "@commercengine/storefront";
-import { routeToHref } from "$lib/linea-routing";
-import { wishlist } from "$lib/wishlist.svelte";
+import { routeToHref } from "#lib/linea-routing.js";
+import { wishlist } from "#lib/wishlist.svelte.js";
 import PaginationComponent from "./Pagination.svelte";
 
 let {

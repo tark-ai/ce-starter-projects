@@ -1,10 +1,10 @@
 <script lang="ts">
-import EditorialSection from "$lib/components/EditorialSection.svelte";
-import FiftyFiftySection from "$lib/components/FiftyFiftySection.svelte";
-import LargeHero from "$lib/components/LargeHero.svelte";
-import OneThirdTwoThirdsSection from "$lib/components/OneThirdTwoThirdsSection.svelte";
-import ProductCarousel from "$lib/components/ProductCarousel.svelte";
-import { DEFAULT_DESCRIPTION, FRAMEWORK, SITE_NAME, SITE_URL } from "$lib/seo";
+import EditorialSection from "#lib/components/EditorialSection.svelte";
+import FiftyFiftySection from "#lib/components/FiftyFiftySection.svelte";
+import LargeHero from "#lib/components/LargeHero.svelte";
+import OneThirdTwoThirdsSection from "#lib/components/OneThirdTwoThirdsSection.svelte";
+import ProductCarousel from "#lib/components/ProductCarousel.svelte";
+import { DEFAULT_DESCRIPTION, FRAMEWORK, SITE_NAME, SITE_URL } from "#lib/seo.js";
 
 let { data } = $props();
 

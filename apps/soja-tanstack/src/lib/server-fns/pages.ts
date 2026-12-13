@@ -129,7 +129,7 @@ async function listingPageHead(slug: string) {
 }
 
 export const fetchProductPage = createServerFn({ method: "GET" })
-  .inputValidator((slug: string) => slug)
+  .validator((slug: string) => slug)
   .handler(async ({ data: slug }) => {
     const sdk = storefront.publicStorefront();
     const { data, error, response } = await sdk.catalog.getProductDetail({ product_id: slug });
@@ -143,7 +143,7 @@ export const fetchProductPage = createServerFn({ method: "GET" })
   });
 
 export const fetchCategoryPage = createServerFn({ method: "GET" })
-  .inputValidator((slug: string) => slug)
+  .validator((slug: string) => slug)
   .handler(async ({ data: slug }) => {
     let categories: Category[] = [];
     let skus: Item[] = [];

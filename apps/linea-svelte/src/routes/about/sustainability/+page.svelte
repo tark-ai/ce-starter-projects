@@ -1,7 +1,7 @@
 <script lang="ts">
-import { SITE_NAME, SITE_URL } from "$lib/seo";
-import ContentSection from "$lib/components/about/ContentSection.svelte";
-import PageHeader from "$lib/components/about/PageHeader.svelte";
+import { SITE_NAME, SITE_URL } from "#lib/seo.js";
+import ContentSection from "#lib/components/about/ContentSection.svelte";
+import PageHeader from "#lib/components/about/PageHeader.svelte";
 
 const title = `Sustainability | ${SITE_NAME}`;
 const description = "Learn about LINEA's commitment to ethical sourcing, sustainable materials, and responsible jewelry craftsmanship.";

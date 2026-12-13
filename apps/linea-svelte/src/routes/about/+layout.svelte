@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
 import { page } from "$app/state";
-import AboutSidebar from "$lib/components/about/AboutSidebar.svelte";
+import AboutSidebar from "#lib/components/about/AboutSidebar.svelte";
 
 let { children }: { children: Snippet } = $props();
 </script>

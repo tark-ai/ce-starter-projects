@@ -1,6 +1,6 @@
 <script lang="ts">
 import { imagePaths } from "@ce/ui/lib/images";
-import { ikResponsive } from "$lib/imagekit";
+import { ikResponsive } from "#lib/imagekit.js";
 
 const hero = ikResponsive(imagePaths.heroImage);
 </script>

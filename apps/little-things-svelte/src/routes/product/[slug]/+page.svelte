@@ -1,6 +1,6 @@
 <script lang="ts">
-import ProductContent from "$lib/components/product/ProductContent.svelte";
-import { SITE_NAME, SITE_URL } from "$lib/seo";
+import ProductContent from "#lib/components/product/ProductContent.svelte";
+import { SITE_NAME, SITE_URL } from "#lib/seo.js";
 
 let { data } = $props();
 

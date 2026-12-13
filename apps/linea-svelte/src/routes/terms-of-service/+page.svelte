@@ -1,5 +1,5 @@
 <script lang="ts">
-import { SITE_NAME, SITE_URL } from "$lib/seo";
+import { SITE_NAME, SITE_URL } from "#lib/seo.js";
 
 const title = `Terms of Service | ${SITE_NAME}`;
 const description = "Review the terms and conditions governing the use of LINEA's website and services.";

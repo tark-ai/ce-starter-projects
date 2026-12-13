@@ -1,7 +1,7 @@
 <script lang="ts">
-import FaqAccordion from "$lib/components/faq/FaqAccordion.svelte";
-import { SITE_NAME, SITE_URL } from "$lib/seo";
-import { FAQ_ITEMS } from "$lib/site-content";
+import FaqAccordion from "#lib/components/faq/FaqAccordion.svelte";
+import { SITE_NAME, SITE_URL } from "#lib/seo.js";
+import { FAQ_ITEMS } from "#lib/site-content.js";
 
 const TITLE = `FAQs | ${SITE_NAME}`;
 const SUBTITLE =

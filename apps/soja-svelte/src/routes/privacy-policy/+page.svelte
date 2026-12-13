@@ -1,6 +1,6 @@
 <script lang="ts">
-import PrivacyContent from "$lib/components/legal/PrivacyContent.svelte";
-import { SITE_NAME, SITE_URL } from "$lib/seo";
+import PrivacyContent from "#lib/components/legal/PrivacyContent.svelte";
+import { SITE_NAME, SITE_URL } from "#lib/seo.js";
 
 const TITLE = `Privacy Policy | ${SITE_NAME}`;
 const DESCRIPTION = `How ${SITE_NAME} collects, uses, discloses and safeguards your personal information.`;

@@ -1,8 +1,8 @@
 import { categoryJsonLd } from "@commercengine/seo";
 import { type CommerceSeoHead, serializeJsonLd } from "@commercengine/seo/sveltekit";
 import type { Category, ProductDetail } from "@commercengine/storefront";
-import { seo } from "$lib/commerce-seo";
-import { categoryDescription, SITE_NAME } from "$lib/seo";
+import { seo } from "#lib/commerce-seo.js";
+import { categoryDescription, SITE_NAME } from "#lib/seo.js";
 
 /** The route being rendered, so the package resolves this page rather than deriving one. */
 export type RouteHint = { path: string; slug: string };

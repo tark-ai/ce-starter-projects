@@ -1,9 +1,9 @@
 <script lang="ts">
 import { images } from "@ce/little-things-ui/lib/images";
-import ContentSection from "$lib/components/about/ContentSection.svelte";
-import ImageTextBlock from "$lib/components/about/ImageTextBlock.svelte";
-import PageHeader from "$lib/components/about/PageHeader.svelte";
-import { SITE_NAME, SITE_URL } from "$lib/seo";
+import ContentSection from "#lib/components/about/ContentSection.svelte";
+import ImageTextBlock from "#lib/components/about/ImageTextBlock.svelte";
+import PageHeader from "#lib/components/about/PageHeader.svelte";
+import { SITE_NAME, SITE_URL } from "#lib/seo.js";
 
 const title = `About | ${SITE_NAME}`;
 const description =

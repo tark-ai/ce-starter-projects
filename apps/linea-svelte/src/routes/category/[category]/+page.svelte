@@ -1,5 +1,5 @@
 <script lang="ts">
-import CategoryContent from "$lib/components/CategoryContent.svelte";
+import CategoryContent from "#lib/components/CategoryContent.svelte";
 
 let { data } = $props();
 

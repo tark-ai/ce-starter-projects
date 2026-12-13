@@ -1,7 +1,7 @@
 <script lang="ts">
-import { SITE_NAME, SITE_URL } from "$lib/seo";
-import ContentSection from "$lib/components/about/ContentSection.svelte";
-import PageHeader from "$lib/components/about/PageHeader.svelte";
+import { SITE_NAME, SITE_URL } from "#lib/seo.js";
+import ContentSection from "#lib/components/about/ContentSection.svelte";
+import PageHeader from "#lib/components/about/PageHeader.svelte";
 
 const title = `Customer Care | ${SITE_NAME}`;
 const description = "Get help with orders, shipping, returns, and more. LINEA's customer care team is here to assist you.";
