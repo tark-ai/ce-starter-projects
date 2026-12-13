@@ -1,7 +1,7 @@
 import { createSerialQueue } from "@ce/soja-shared/lib/async-queue";
 import type { SojaWishlistPanel } from "@ce/soja-shared/lib/wishlist";
 import { toast } from "@ce/soja-ui/components/ui/sonner";
-import type { Item } from "@commercengine/storefront";
+import type { ApiErrorResponse, WishlistItem } from "@commercengine/storefront";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createContext,
@@ -12,13 +12,8 @@ import {
   useMemo,
   useRef,
 } from "react";
-import {
-  addToWishlist,
-  fetchWishlist,
-  removeFromWishlist as removeWishlistItem,
-} from "./server-fns/wishlist";
 import { ensureClientSessionBootstrapped } from "./session-bootstrap";
-import { onSessionChange } from "./storefront";
+import { onSessionChange, storefront } from "./storefront";
 
 interface WishlistContextValue extends SojaWishlistPanel {
   isLoading: boolean;
@@ -44,11 +39,78 @@ function errorMessage(error: unknown, fallback: string): string {
   return fallback;
 }
 
-function containsItem(items: Item[], productId: string, variantId?: string | null): boolean {
+function containsItem(
+  items: WishlistItem[],
+  productId: string,
+  variantId?: string | null
+): boolean {
   return items.some((item) => {
     if (item.product_id !== productId) return false;
     return variantId ? item.variant_id === variantId : true;
   });
+}
+
+interface WishlistResponse {
+  data: { products: WishlistItem[] } | null;
+  error: ApiErrorResponse | null;
+  response: Response;
+}
+
+/**
+ * Runs a favourites call on the browser session (`clientStorefront()`).
+ *
+ * A 401 means storefront-sdk ended a session the API refused: 0.17 clears it after a definitive
+ * refresh rejection, and `onTokensCleared` has already told the provider. The previous identity's
+ * favourites went with it, so the call continues on the session that replaces it, or, for a
+ * removal, reports the new, empty list.
+ */
+async function onBrowserSession(
+  call: () => Promise<WishlistResponse>,
+  fallback: string,
+  { repeatOnNewSession }: { repeatOnNewSession: boolean }
+): Promise<WishlistItem[]> {
+  await ensureClientSessionBootstrapped();
+  let result = await call();
+
+  if (result.error && result.response.status === 401) {
+    await ensureClientSessionBootstrapped();
+    if (!repeatOnNewSession) return [];
+    result = await call();
+  }
+
+  if (result.error) throw new Error(result.error.message || fallback);
+  return result.data?.products ?? [];
+}
+
+function fetchWishlist() {
+  return onBrowserSession(
+    () => storefront.clientStorefront().cart.getWishlist(),
+    "We couldn't load your favourites.",
+    { repeatOnNewSession: true }
+  );
+}
+
+function addToWishlist({ productId, variantId }: WishlistTarget) {
+  return onBrowserSession(
+    () =>
+      storefront
+        .clientStorefront()
+        .cart.addToWishlist({ product_id: productId, variant_id: variantId ?? null }),
+    // Empty, as the error is rewrapped with a direction-specific message.
+    "",
+    { repeatOnNewSession: true }
+  );
+}
+
+function removeWishlistItem({ productId, variantId }: WishlistTarget) {
+  return onBrowserSession(
+    () =>
+      storefront
+        .clientStorefront()
+        .cart.removeFromWishlist({ product_id: productId, variant_id: variantId ?? null }),
+    "",
+    { repeatOnNewSession: false }
+  );
 }
 
 /** Carries the direction out of the queue: onError cannot tell which branch ran. */
@@ -62,12 +124,10 @@ class WishlistToggleError extends Error {
   }
 }
 
-/** The server fn throws bare, so the direction is reattached on the way out. */
-async function toggleOnServer(adding: boolean, target: WishlistTarget) {
+/** The call throws bare, so the direction is reattached on the way out. */
+async function sendToggle(adding: boolean, target: WishlistTarget) {
   try {
-    return adding
-      ? await addToWishlist({ data: target })
-      : await removeWishlistItem({ data: target });
+    return adding ? await addToWishlist(target) : await removeWishlistItem(target);
   } catch (cause) {
     throw new WishlistToggleError(cause, adding);
   }
@@ -80,7 +140,7 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
   // The last list the server confirmed, written inside the queue so the next queued
   // operation sees it. Reading react-query's cache here would race: setQueryData runs
   // in onSuccess, which is not ordered against the queue handing off to the next op.
-  const confirmed = useRef<Item[] | null>(null);
+  const confirmed = useRef<WishlistItem[] | null>(null);
 
   const { data, error, isLoading } = useQuery({
     queryKey: WISHLIST_KEY,
@@ -88,16 +148,15 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
     // overwritten by an initial read that started earlier and landed later.
     queryFn: () =>
       enqueue(async () => {
-        await ensureClientSessionBootstrapped();
-        const result = await fetchWishlist();
-        confirmed.current = result.products;
-        return result;
+        const products = await fetchWishlist();
+        confirmed.current = products;
+        return products;
       }),
-    // The session cookie only exists in the browser.
+    // The session lives in the browser.
     enabled: typeof window !== "undefined",
   });
 
-  const items = data?.products ?? [];
+  const items = data ?? [];
 
   useEffect(() => {
     if (!error) {
@@ -125,13 +184,11 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
   const toggleMutation = useMutation({
     mutationFn: ({ productId, variantId }: WishlistTarget) =>
       enqueue(async () => {
-        await ensureClientSessionBootstrapped();
-
         if (!confirmed.current) {
           // Guessing the direction against an unknown list would send an add for an
           // item that is already saved, leaving no way to remove it.
           try {
-            confirmed.current = (await fetchWishlist()).products;
+            confirmed.current = await fetchWishlist();
           } catch (cause) {
             const intended = !containsItem(items, productId, variantId);
             throw new WishlistToggleError(cause, intended);
@@ -140,9 +197,9 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
 
         const adding = !containsItem(confirmed.current, productId, variantId);
         try {
-          const result = await toggleOnServer(adding, { productId, variantId });
+          const result = await sendToggle(adding, { productId, variantId });
 
-          confirmed.current = result?.products ?? [];
+          confirmed.current = result;
           return { result, adding };
         } catch (cause) {
           // A lost response may still have committed, so the snapshot can no longer
@@ -174,10 +231,9 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
   const removeMutation = useMutation({
     mutationFn: ({ productId, variantId }: WishlistTarget) =>
       enqueue(async () => {
-        await ensureClientSessionBootstrapped();
         try {
-          const result = await removeWishlistItem({ data: { productId, variantId } });
-          confirmed.current = result?.products ?? [];
+          const result = await removeWishlistItem({ productId, variantId });
+          confirmed.current = result;
           return result;
         } catch (cause) {
           // Same as the toggle: a lost response may still have removed the item.

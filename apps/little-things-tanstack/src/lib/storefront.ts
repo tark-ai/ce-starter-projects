@@ -1,5 +1,9 @@
+import { createSessionChangeNotifier } from "@ce/little-things-shared/lib/session-change";
 import { Environment } from "@commercengine/storefront";
-import { createTanStackStartStorefront } from "@commercengine/storefront/tanstack-start";
+import {
+  createTanStackStartStorefront,
+  type TanStackStartStorefrontConfig,
+} from "@commercengine/storefront/tanstack-start";
 
 // Cloudflare Workers/workerd doesn't send a User-Agent by default.
 // The CE API requires one, so patch global fetch on the server to inject it.
@@ -25,6 +29,16 @@ if (typeof window === "undefined") {
 const useStaging = import.meta.env.VITE_CE_ENV === "staging" || !import.meta.env.VITE_CE_ENV;
 const environment = useStaging ? Environment.Staging : Environment.Production;
 
+// Browser state: fed only from the guarded callbacks below, never on the server.
+const sessionChange = createSessionChangeNotifier();
+
+/**
+ * Fires when the browser session changes identity: a sign-in or sign-out through checkout, or
+ * storefront-sdk ending a session whose refresh the API refused. A refresh of the same session
+ * does not fire it.
+ */
+export const onSessionChange = sessionChange.subscribe;
+
 export const storefrontConfig = {
   storeId: import.meta.env.VITE_STORE_ID,
   apiKey: import.meta.env.VITE_API_KEY,
@@ -32,13 +46,18 @@ export const storefrontConfig = {
   tokenStorageOptions: {
     prefix: "little_",
   },
-  onTokensUpdated: (accessToken: string, refreshToken: string) => {
-    if (typeof window !== "undefined") {
-      void import("@commercengine/checkout").then(({ getCheckout }) => {
-        getCheckout().updateTokens(accessToken, refreshToken);
-      });
-    }
+  onTokensUpdated: (accessToken, refreshToken) => {
+    if (typeof window === "undefined") return;
+    // Safe before the checkout iframe is ready: the update is buffered until it can receive.
+    void import("@commercengine/checkout").then(({ getCheckout }) => {
+      getCheckout().updateTokens(accessToken, refreshToken);
+    });
+    sessionChange.update(accessToken);
   },
-};
+  onTokensCleared: () => {
+    if (typeof window === "undefined") return;
+    sessionChange.update(null);
+  },
+} satisfies TanStackStartStorefrontConfig;
 
 export const storefront = createTanStackStartStorefront(storefrontConfig);

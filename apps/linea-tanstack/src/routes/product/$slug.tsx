@@ -13,56 +13,21 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@ce/ui/components/ui/breadcrumb";
-import { serializeJsonLd } from "@commercengine/seo";
-import { createTanStackStartProductHead } from "@commercengine/seo/tanstack-start";
-import type { ProductDetail } from "@commercengine/storefront";
 import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo } from "react";
 import ProductCarousel from "@/components/content/ProductCarousel";
 import ProductDescription from "@/components/product/ProductDescription";
 import ProductImageGallery from "@/components/product/ProductImageGallery";
 import ProductInfo from "@/components/product/ProductInfo";
-import { seo } from "@/lib/seo";
-import { storefront } from "@/lib/storefront";
-
-/**
- * `productHead` emits the product schema only, so the breadcrumb is the page's job. URLs come
- * from the route resolvers rather than string concatenation, so a custom `productBase` /
- * `categoryBase` stays correct here.
- */
-async function productHeadWithBreadcrumb(product: ProductDetail) {
-  const category = product.categories?.[0];
-  const home = seo.config.site.url;
-  const [head, productUrl, categoryUrl] = await Promise.all([
-    createTanStackStartProductHead(seo, product),
-    seo.productUrl(product),
-    category ? seo.categoryUrl(category) : Promise.resolve(null),
-  ]);
-
-  const breadcrumb = seo.breadcrumbJsonLd([
-    { name: "Home", url: home },
-    ...(category && categoryUrl ? [{ name: category.name, url: categoryUrl }] : []),
-    { name: product.name, url: productUrl ?? home },
-  ]);
-
-  return {
-    ...head,
-    scripts: [
-      ...head.scripts,
-      { type: "application/ld+json", children: serializeJsonLd(breadcrumb) },
-    ],
-  };
-}
+import { fetchProductPage } from "@/lib/server-fns/pages";
 
 export const Route = createFileRoute("/product/$slug")({
   validateSearch: (search: Record<string, unknown>) => search as Record<string, string>,
+  // Head data is built on the server with the product (see `fetchProductPage`).
   loader: async ({ params }) => {
-    const sdk = storefront.publicStorefront();
-    const { data, error } = await sdk.catalog.getProductDetail({ product_id: params.slug });
-    if (error) throw new Error(error.message);
-    const product = data?.product;
-    if (!product) throw notFound();
-    return { product, seoHead: await productHeadWithBreadcrumb(product) };
+    const page = await fetchProductPage({ data: params.slug });
+    if (!page) throw notFound();
+    return page;
   },
   head: ({ loaderData }) => loaderData?.seoHead ?? {},
   component: ProductDetailPage,

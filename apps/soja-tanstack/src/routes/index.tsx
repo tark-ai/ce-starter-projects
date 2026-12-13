@@ -1,6 +1,6 @@
 import { BrandPillars, FeaturedProducts, Hero, Testimonial } from "@ce/soja-shared/content";
 import { images } from "@ce/soja-ui/lib/images";
-import { safeJsonLd } from "@ce/soja-ui/lib/json-ld";
+import { serializeJsonLd } from "@commercengine/seo/tanstack-start";
 import { createFileRoute } from "@tanstack/react-router";
 import { SITE_NAME, SITE_URL } from "@/lib/constants";
 import { HOME_COPY } from "@/lib/site-content";
@@ -38,7 +38,7 @@ export const Route = createFileRoute("/")({
     scripts: [
       {
         type: "application/ld+json",
-        children: safeJsonLd({
+        children: serializeJsonLd({
           "@context": "https://schema.org",
           "@type": "WebSite",
           name: SITE_NAME,
@@ -55,7 +55,7 @@ export const Route = createFileRoute("/")({
       },
       {
         type: "application/ld+json",
-        children: safeJsonLd({
+        children: serializeJsonLd({
           "@context": "https://schema.org",
           "@type": "Organization",
           name: "Commerce Engine",

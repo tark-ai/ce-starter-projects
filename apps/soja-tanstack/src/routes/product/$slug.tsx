@@ -13,66 +13,19 @@ import {
   ProductInfo,
   RelatedProducts,
 } from "@ce/soja-shared/product";
-import { serializeJsonLd } from "@commercengine/seo";
-import { createTanStackStartProductHead } from "@commercengine/seo/tanstack-start";
-import type { ProductDetail } from "@commercengine/storefront";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo } from "react";
 import { useSimilarProducts } from "@/lib/hooks";
-import { seo } from "@/lib/seo";
+import { fetchProductPage } from "@/lib/server-fns/pages";
 import { SojaLink } from "@/lib/soja-routing";
-import { storefront } from "@/lib/storefront";
 import { useWishlist } from "@/lib/wishlist";
-
-/**
- * `productHead` emits the product schema only, so the breadcrumb is the page's job. URLs come
- * from the route resolvers rather than string concatenation, so a custom `productBase` /
- * `categoryBase` stays correct here.
- */
-async function productHeadWithBreadcrumb(product: ProductDetail) {
-  const category = product.categories?.[0];
-  const home = seo.config.site.url;
-  const [head, productUrl, categoryUrl] = await Promise.all([
-    createTanStackStartProductHead(seo, product),
-    seo.productUrl(product),
-    category ? seo.categoryUrl(category) : Promise.resolve(null),
-  ]);
-
-  const breadcrumb = seo.breadcrumbJsonLd([
-    { name: "Home", url: home },
-    ...(category && categoryUrl ? [{ name: category.name, url: categoryUrl }] : []),
-    { name: product.name, url: productUrl ?? home },
-  ]);
-
-  return {
-    ...head,
-    scripts: [
-      ...head.scripts,
-      { type: "application/ld+json", children: serializeJsonLd(breadcrumb) },
-    ],
-  };
-}
 
 export const Route = createFileRoute("/product/$slug")({
   validateSearch: (search: Record<string, unknown>) => search as Record<string, string>,
+  // Head data is built on the server with the product (see `fetchProductPage`).
   loader: async ({ params }) => {
     try {
-      const sdk = storefront.publicStorefront();
-      const { data, error, response } = await sdk.catalog.getProductDetail({
-        product_id: params.slug,
-      });
-
-      // Only a 404 is a real absence; anything else is transient and must not be
-      // presented as a permanently missing product.
-      if (error && response.status !== 404) {
-        throw new Error(error.message);
-      }
-      const product = data?.product ?? null;
-      // `head` is synchronous, so head data is built here and returned through loaderData.
-      return {
-        product,
-        seoHead: product ? await productHeadWithBreadcrumb(product) : undefined,
-      };
+      return await fetchProductPage({ data: params.slug });
     } catch (cause) {
       throw new Error("The catalog is unavailable right now.", { cause });
     }
