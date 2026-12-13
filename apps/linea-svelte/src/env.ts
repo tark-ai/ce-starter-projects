@@ -19,6 +19,12 @@ export const variables = defineEnvVars({
     public: true,
     static: true,
     description: '"staging" (the default when unset) or "production"',
-    schema: (value) => value,
+    // A typo fails the build rather than quietly picking an environment.
+    schema: (value) => {
+      if (value === undefined || value === "" || value === "staging" || value === "production") {
+        return value;
+      }
+      throw new Error(`PUBLIC_CE_ENV must be "staging" or "production", got "${value}"`);
+    },
   },
 });
