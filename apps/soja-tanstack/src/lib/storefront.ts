@@ -22,7 +22,8 @@ if (typeof window === "undefined") {
   };
 }
 
-// A typo fails loudly rather than quietly picking an environment.
+// Unset means staging. Any value other than "staging" or "production" throws, so a typo fails
+// loudly rather than quietly picking an environment.
 const ceEnv = import.meta.env.VITE_CE_ENV;
 if (ceEnv && ceEnv !== "staging" && ceEnv !== "production") {
   throw new Error(`VITE_CE_ENV must be "staging" or "production", got "${ceEnv}"`);

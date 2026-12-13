@@ -144,6 +144,11 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
     void queryClient.invalidateQueries({ queryKey: WISHLIST_KEY, exact: true });
     return true;
   };
+  // Checked again after every wait inside the queue: a session change while an operation waited
+  // would send its next request to the replacement identity's list.
+  const assertSession = (generation: number) => {
+    if (generation !== sessionGeneration.current) throw new Error("Session changed");
+  };
   const addListeners = useRef(new Set<() => void>());
   const reportedQueryError = useRef(false);
   // The last list the server confirmed, written inside the queue so the next queued
@@ -201,16 +206,20 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
       return enqueue(async () => {
         // Queued before a session change: its target and direction belong to the previous
         // identity. Dropped; onError sees the stale generation and reloads the list instead.
-        if (generation !== sessionGeneration.current) throw new Error("Session changed");
+        assertSession(generation);
         if (!confirmed.current) {
           // Guessing the direction against an unknown list would send an add for an
           // item that is already saved, leaving no way to remove it.
+          let list: WishlistItem[];
           try {
-            confirmed.current = await fetchWishlist();
+            list = await fetchWishlist();
           } catch (cause) {
             const intended = !containsItem(items, productId, variantId);
             throw new WishlistToggleError(cause, intended);
           }
+          // Read under the previous identity: neither the list nor the direction applies now.
+          assertSession(generation);
+          confirmed.current = list;
         }
 
         const adding = !containsItem(confirmed.current, productId, variantId);
@@ -256,7 +265,7 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
       return enqueue(async () => {
         // Queued before a session change: its target and direction belong to the previous
         // identity. Dropped; onError sees the stale generation and reloads the list instead.
-        if (generation !== sessionGeneration.current) throw new Error("Session changed");
+        assertSession(generation);
         try {
           const result = await removeWishlistItem({ productId, variantId });
           confirmed.current = result;

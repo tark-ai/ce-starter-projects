@@ -173,13 +173,19 @@ interface UseProductDetailResult {
   // `getProductDetail` returns the full detail shape, which is wider than the list `Product`.
   product: ProductDetail | undefined;
   isLoading: boolean;
+  /** The read failed (not a 404), so the product may well exist: the page asks to try again. */
+  isError: boolean;
 }
 
 export function useProductDetail(slug: string): UseProductDetailResult {
   const query = useQuery({
     queryKey: ["productDetail", slug],
     queryFn: async () => {
-      const { data, error } = await publicSdk.catalog.getProductDetail({ product_id: slug });
+      const { data, error, response } = await publicSdk.catalog.getProductDetail({
+        product_id: slug,
+      });
+      // A confirmed absence is an answer, not a failure to retry.
+      if (response.status === 404) return null;
       if (error) throw new Error(error.message);
       return data;
     },
@@ -189,6 +195,7 @@ export function useProductDetail(slug: string): UseProductDetailResult {
   return {
     product: query.data?.product,
     isLoading: query.isLoading,
+    isError: query.isError,
   };
 }
 

@@ -28,7 +28,7 @@ import { useCommerceSeoHead } from "../lib/seo";
 const ProductDetail = () => {
   const { slug } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { product, isLoading } = useProductDetail(slug || "");
+  const { product, isLoading, isError } = useProductDetail(slug || "");
   const { pathname } = useLocation();
   const seoHead = useCommerceSeoHead(product, "product", { path: pathname, slug });
 
@@ -195,7 +195,11 @@ const ProductDetail = () => {
       <div className="min-h-screen bg-background">
         <Header />
         <main className="pt-6 px-6 text-center py-24">
-          <p className="text-sm font-light text-muted-foreground">Product not found.</p>
+          <p className="text-sm font-light text-muted-foreground">
+            {isError
+              ? "This piece couldn't be loaded right now. Please try again in a moment."
+              : "Product not found."}
+          </p>
         </main>
         <Footer />
       </div>

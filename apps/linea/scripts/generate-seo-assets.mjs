@@ -9,12 +9,13 @@ import { fileURLToPath } from "node:url";
 import { createCommerceSeo, isProductionDeployment } from "@commercengine/seo";
 import { writeCommerceSeoAssets } from "@commercengine/seo/build";
 import { createStorefront, Environment } from "@commercengine/storefront";
-import { loadEnv, requireCredentials } from "./env.mjs";
+import { loadEnv, requireCredentials, requireKnownEnvironment } from "./env.mjs";
 
 // Resolution and the credential guard live in env.mjs so this script and
 // check-env.mjs cannot drift apart on which files count or how they parse.
 const env = loadEnv("production");
 requireCredentials(env, "production", "seo");
+requireKnownEnvironment(env, "seo");
 
 const SITE_URL = "https://linea.demo.commercengine.com";
 

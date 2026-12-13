@@ -1,7 +1,8 @@
 import { Environment } from "@commercengine/storefront";
 import type { AstroStorefrontConfig } from "@commercengine/storefront/astro";
 
-// A typo fails loudly rather than quietly picking an environment.
+// Unset means staging. Any value other than "staging" or "production" throws, so a typo fails
+// loudly rather than quietly picking an environment.
 const ceEnv = import.meta.env.PUBLIC_CE_ENV;
 if (ceEnv && ceEnv !== "staging" && ceEnv !== "production") {
   throw new Error(`PUBLIC_CE_ENV must be "staging" or "production", got "${ceEnv}"`);

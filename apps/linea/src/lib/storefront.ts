@@ -12,8 +12,8 @@ const tokenStorage = new BrowserTokenStorage("linea_");
 const sessionChange = createSessionChangeNotifier();
 void tokenStorage.getAccessToken().then(sessionChange.prime, () => undefined);
 
-/** Production only when VITE_CE_ENV=production; anything else, unset included, is staging. */
-// A typo fails loudly rather than quietly picking an environment.
+// Unset means staging. Any value other than "staging" or "production" throws, so a typo fails
+// loudly rather than quietly picking an environment.
 const ceEnv = import.meta.env.VITE_CE_ENV;
 if (ceEnv && ceEnv !== "staging" && ceEnv !== "production") {
   throw new Error(`VITE_CE_ENV must be "staging" or "production", got "${ceEnv}"`);
@@ -108,7 +108,10 @@ export async function initStorefront() {
     } catch (error) {
       if (!(await hasStoredSession())) returning = false;
       else if (attempt === 2) throw error;
-      else await new Promise((resolve) => setTimeout(resolve, 1000));
+      else {
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        if (epoch !== checkoutEpoch) return;
+      }
     }
   }
 

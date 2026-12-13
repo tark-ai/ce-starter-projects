@@ -25,7 +25,7 @@ import { useWishlist } from "@/lib/wishlist";
 const ProductDetail = () => {
   const { slug } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { product, isLoading } = useProductDetail(slug || "");
+  const { product, isLoading, isError } = useProductDetail(slug || "");
   const { pathname } = useLocation();
   const seoHead = useCommerceSeoHead(product, "product", { path: pathname, slug });
   const { items: related } = useSimilarProducts(product?.id ?? "");
@@ -177,9 +177,13 @@ const ProductDetail = () => {
     return (
       <Layout>
         <div className="mx-auto w-full max-w-[var(--container-soja)] px-3 py-32">
-          <h1 className="font-display text-[2rem] tracking-display">Not found</h1>
+          <h1 className="font-display text-[2rem] tracking-display">
+            {isError ? "We couldn't load this formulation" : "Not found"}
+          </h1>
           <p className="mt-6 max-w-[420px] text-meta leading-relaxed text-muted-foreground">
-            This formulation is no longer available.
+            {isError
+              ? "The catalog didn't respond. Please try again in a moment."
+              : "This formulation is no longer available."}
           </p>
         </div>
       </Layout>

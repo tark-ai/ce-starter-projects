@@ -210,10 +210,13 @@ function ProductContentInner({ serverProduct, serverSimilarItems }: ProductConte
     );
   }
 
+  // Reached only after a failed read: every prerendered slug came from the catalog.
   if (!product) {
     return (
       <main className="pt-6 px-6 text-center py-24">
-        <p className="text-sm font-light text-muted-foreground">Product not found.</p>
+        <p className="text-sm font-light text-muted-foreground">
+          This piece couldn't be loaded right now. Please try again in a moment.
+        </p>
       </main>
     );
   }

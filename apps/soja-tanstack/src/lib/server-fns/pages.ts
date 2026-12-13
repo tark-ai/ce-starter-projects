@@ -143,63 +143,75 @@ export const fetchProductPage = createServerFn({ method: "GET" })
     return { product, seoHead: await productPageHead(product, slug) };
   });
 
+/**
+ * One read of a category page. A failed read gets no head, so the route keeps the page out of the
+ * index; `fetchCategoryPage` gives it one more try first.
+ */
+async function readCategoryPage(slug: string) {
+  let categories: Category[] = [];
+  let skus: Item[] = [];
+  let pagination: Pagination | undefined;
+  let matched: Category | undefined;
+  let failed = false;
+
+  try {
+    const sdk = storefront.publicStorefront();
+
+    const { data: categoriesData, error: categoriesError } = await sdk.catalog.listCategories();
+    if (categoriesError) throw new Error(categoriesError.message);
+    categories = categoriesData?.categories ?? [];
+    // Resolve the category identity before touching the catalog, so a later
+    // SKU failure can't discard it.
+    matched = matchCategory(categories, slug);
+
+    // An unfiltered search would return the whole catalog under this heading.
+    if (matched) {
+      try {
+        const filter = buildFilter({}, matched.name);
+        const { data, error } = await sdk.catalog.searchProducts({
+          query: "",
+          page: 1,
+          limit: 12,
+          ...(filter.length > 0 ? { filter } : {}),
+        });
+        if (error) throw new Error(error.message);
+        skus = data?.skus ?? [];
+        pagination = data?.pagination;
+      } catch (error) {
+        failed = true;
+        skus = [];
+        // biome-ignore lint/suspicious/noConsole: a failed listing must not go unnoticed
+        console.error("Category listing failed:", slug, error);
+      }
+    }
+  } catch (error) {
+    failed = true;
+    skus = [];
+    // biome-ignore lint/suspicious/noConsole: a failed listing must not go unnoticed
+    console.error("Category listing failed:", slug, error);
+  }
+
+  return {
+    categories,
+    skus,
+    pagination,
+    categoryName: matched?.name,
+    categoryDescription: matched?.description ?? undefined,
+    seoHead: failed
+      ? undefined
+      : matched
+        ? await categoryPageHead(matched, slug, skus)
+        : await listingPageHead(slug),
+  };
+}
+
 export const fetchCategoryPage = createServerFn({ method: "GET" })
   .validator((slug: string) => slug)
   .handler(async ({ data: slug }) => {
-    let categories: Category[] = [];
-    let skus: Item[] = [];
-    let pagination: Pagination | undefined;
-    let matched: Category | undefined;
-    // A failed read gets no head of its own, so the route keeps the page out of the index.
-    let failed = false;
-
-    try {
-      const sdk = storefront.publicStorefront();
-
-      const { data: categoriesData, error: categoriesError } = await sdk.catalog.listCategories();
-      if (categoriesError) throw new Error(categoriesError.message);
-      categories = categoriesData?.categories ?? [];
-      // Resolve the category identity before touching the catalog, so a later
-      // SKU failure can't discard it.
-      matched = matchCategory(categories, slug);
-
-      // An unfiltered search would return the whole catalog under this heading.
-      if (matched) {
-        try {
-          const filter = buildFilter({}, matched.name);
-          const { data, error } = await sdk.catalog.searchProducts({
-            query: "",
-            page: 1,
-            limit: 12,
-            ...(filter.length > 0 ? { filter } : {}),
-          });
-          if (error) throw new Error(error.message);
-          skus = data?.skus ?? [];
-          pagination = data?.pagination;
-        } catch (error) {
-          failed = true;
-          skus = [];
-          // biome-ignore lint/suspicious/noConsole: a failed listing must not go unnoticed
-          console.error("Category listing failed:", slug, error);
-        }
-      }
-    } catch (error) {
-      failed = true;
-      skus = [];
-      // biome-ignore lint/suspicious/noConsole: a failed listing must not go unnoticed
-      console.error("Category listing failed:", slug, error);
-    }
-
-    return {
-      categories,
-      skus,
-      pagination,
-      categoryName: matched?.name,
-      categoryDescription: matched?.description ?? undefined,
-      seoHead: failed
-        ? undefined
-        : matched
-          ? await categoryPageHead(matched, slug, skus)
-          : await listingPageHead(slug),
-    };
+    const page = await readCategoryPage(slug);
+    if (page.seoHead) return page;
+    // A prerendered page keeps this answer until the next build: a passing outage would otherwise
+    // ship it empty and noindex. One more try after a second.
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    return readCategoryPage(slug);
   });

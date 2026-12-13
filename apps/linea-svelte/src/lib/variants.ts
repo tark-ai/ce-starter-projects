@@ -64,9 +64,11 @@ export function getDefaultVariant(product: Product): Variant | null {
 }
 
 /**
- * The price to show for a product: the selected variant's, then the default variant's, then the
- * product's own. `null` when none is configured (a product with variants carries no product-level
- * pricing), in which case the page shows no price rather than an invented one.
+ * The price to show for a product. Once a variant is selected, only its own: another variant's
+ * price would be shown for the one the shopper is about to add. Before that, the default
+ * variant's, then the product's own. `null` when none is configured (a product with variants
+ * carries no product-level pricing), in which case the page shows no price rather than an
+ * invented one.
  */
 export function getDisplayPricing(
   product: Product,

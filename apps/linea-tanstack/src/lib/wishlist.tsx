@@ -113,6 +113,17 @@ function removeWishlistItem({ productId, variantId }: WishlistTarget, onReplaced
   );
 }
 
+/** A failed call, carrying the session generation it finished on (see `onCurrentSession`). */
+class WishlistCallError extends Error {
+  constructor(
+    cause: unknown,
+    readonly generation: number
+  ) {
+    // Empty fallback so onError still picks the action-specific message.
+    super(getWishlistErrorMessage(cause, ""));
+  }
+}
+
 export function WishlistProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   // Bumped on every session change. A mutation that started under an earlier session answers for
@@ -125,16 +136,31 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
     return true;
   };
   // The generation a mutation's answer belongs to: the session it started on or, after a 401,
-  // the session that replaced it (see `onBrowserSession`), whose answer is current.
+  // the session that replaced it (see `onBrowserSession`), whose answer is current. A failure
+  // carries it too, so onError checks the same session as onSuccess.
   const onCurrentSession =
     (call: (target: WishlistTarget, onReplaced: () => void) => Promise<WishlistItem[]>) =>
     async (target: WishlistTarget) => {
       let generation = sessionGeneration.current;
-      const items = await call(target, () => {
-        generation = sessionGeneration.current;
-      });
-      return { items, generation };
+      let replaced = false;
+      try {
+        const items = await call(target, () => {
+          generation = sessionGeneration.current;
+          replaced = true;
+        });
+        return { items, generation, replaced };
+      } catch (cause) {
+        throw new WishlistCallError(cause, generation);
+      }
     };
+  // After a replaced session, the session change has already started reading the new list, and
+  // that read can land after this answer with the list as it was before. Reading again cancels it.
+  const applyAnswer = (items: WishlistItem[], replaced: boolean) => {
+    queryClient.setQueryData(WISHLIST_KEY, items);
+    if (replaced) void queryClient.invalidateQueries({ queryKey: WISHLIST_KEY, exact: true });
+  };
+  const failedOn = (error: unknown, started: number | undefined) =>
+    error instanceof WishlistCallError ? error.generation : started;
   const addListeners = useRef(new Set<OnAddListener>());
   const hasShownQueryError = useRef(false);
   const isClient = typeof window !== "undefined";
@@ -174,13 +200,13 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
   const addMutation = useMutation({
     mutationFn: onCurrentSession(addToWishlist),
     onMutate: () => sessionGeneration.current,
-    onSuccess: ({ items, generation }) => {
+    onSuccess: ({ items, generation, replaced }) => {
       if (isStale(generation)) return;
-      queryClient.setQueryData(WISHLIST_KEY, items);
+      applyAnswer(items, replaced);
       for (const fn of addListeners.current) fn();
     },
-    onError: (mutationError, _variables, generation) => {
-      if (isStale(generation)) return;
+    onError: (mutationError, _variables, started) => {
+      if (isStale(failedOn(mutationError, started))) return;
       toast.error(
         getWishlistErrorMessage(mutationError, "We couldn't add this item to your wishlist.")
       );
@@ -190,12 +216,12 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
   const removeMutation = useMutation({
     mutationFn: onCurrentSession(removeWishlistItem),
     onMutate: () => sessionGeneration.current,
-    onSuccess: ({ items, generation }) => {
+    onSuccess: ({ items, generation, replaced }) => {
       if (isStale(generation)) return;
-      queryClient.setQueryData(WISHLIST_KEY, items);
+      applyAnswer(items, replaced);
     },
-    onError: (mutationError, _variables, generation) => {
-      if (isStale(generation)) return;
+    onError: (mutationError, _variables, started) => {
+      if (isStale(failedOn(mutationError, started))) return;
       toast.error(
         getWishlistErrorMessage(mutationError, "We couldn't remove this item from your wishlist.")
       );

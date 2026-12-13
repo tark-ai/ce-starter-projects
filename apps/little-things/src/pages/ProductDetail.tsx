@@ -20,7 +20,7 @@ import RelatedProducts from "../components/product/RelatedProducts";
 const ProductDetail = () => {
   const { slug } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { product, isLoading } = useProductDetail(slug || "");
+  const { product, isLoading, isError } = useProductDetail(slug || "");
   const { pathname } = useLocation();
   const seoHead = useCommerceSeoHead(product, "product", { path: pathname, slug });
 
@@ -185,7 +185,9 @@ const ProductDetail = () => {
         <Header />
         <main className="mx-auto max-w-[1400px] px-6 pt-6 lg:px-20 text-center py-24">
           <p className="text-sm font-light text-muted-foreground">
-            Product not found. It may have sold out or wandered off.
+            {isError
+              ? "This product couldn't be loaded right now. Please try again in a moment."
+              : "Product not found. It may have sold out or wandered off."}
           </p>
         </main>
         <Footer />

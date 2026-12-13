@@ -65,12 +65,14 @@ export function StorefrontInitializer() {
         (await sdk.session.peekAccessToken()) !== null ||
         (await sdk.session.peekRefreshToken()) !== null;
       if (returning) {
-        // An ended session already carries on as a first visit inside the helper; what still
-        // throws is transient (offline, a 5xx): retried once after a second, then reported.
+        // An ended session already carries on as a first visit inside the helper. It throws while
+        // tokens remain (offline, a 5xx, or another failure the SDK did not clear): retried once
+        // after a second, unless the initializer was cleaned up meanwhile, then reported.
         try {
           await ensureClientSessionBootstrapped();
         } catch {
           await new Promise((resolve) => setTimeout(resolve, 1000));
+          if (lifecycle.signal.aborted) return;
           await ensureClientSessionBootstrapped();
         }
       }

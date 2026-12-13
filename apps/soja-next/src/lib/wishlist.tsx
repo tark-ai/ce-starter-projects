@@ -81,6 +81,11 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
     void queryClient.invalidateQueries({ queryKey: WISHLIST_KEY, exact: true });
     return true;
   };
+  // Checked again after every wait inside the queue: a session change while an operation waited
+  // would send its next request to the replacement identity's list.
+  const assertSession = (generation: number) => {
+    if (generation !== sessionGeneration.current) throw new Error("Session changed");
+  };
   const addListeners = useRef(new Set<() => void>());
   const reportedQueryError = useRef(false);
   // Kept inside the queue so the next queued operation sees the latest server list.
@@ -136,8 +141,9 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
       return enqueue(async () => {
         // Queued before a session change: its target and direction belong to the previous
         // identity. Dropped; onError sees the stale generation and reloads the list instead.
-        if (generation !== sessionGeneration.current) throw new Error("Session changed");
+        assertSession(generation);
         await whenSessionReady();
+        assertSession(generation);
         const sdk = sessionSdk();
 
         if (!confirmed.current) {
@@ -146,6 +152,8 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
           try {
             const { data, error } = await sdk.cart.getWishlist();
             if (error) throw new Error(error.message);
+            // Read under the previous identity: neither the list nor the direction applies now.
+            assertSession(generation);
             confirmed.current = data?.products ?? [];
           } catch (cause) {
             throw new WishlistToggleError(cause, null);
@@ -200,8 +208,9 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
       return enqueue(async () => {
         // Queued before a session change: its target and direction belong to the previous
         // identity. Dropped; onError sees the stale generation and reloads the list instead.
-        if (generation !== sessionGeneration.current) throw new Error("Session changed");
+        assertSession(generation);
         await whenSessionReady();
+        assertSession(generation);
         try {
           const { data, error } = await sessionSdk().cart.removeFromWishlist({
             product_id: productId,

@@ -36,7 +36,10 @@ export function StorefrontBootstrap() {
         } catch (error) {
           if (!(await hasStoredSession())) returning = false;
           else if (attempt === 2) throw error;
-          else await new Promise((resolve) => setTimeout(resolve, 1000));
+          else {
+            await new Promise((resolve) => setTimeout(resolve, 1000));
+            if (!active) return;
+          }
         }
       }
 

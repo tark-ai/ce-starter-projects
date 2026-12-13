@@ -5,7 +5,8 @@ import { createNextjsStorefront } from "@commercengine/storefront/nextjs";
 
 const storeId = process.env.NEXT_PUBLIC_STORE_ID ?? "";
 const apiKey = process.env.NEXT_PUBLIC_API_KEY ?? "";
-// A typo fails loudly rather than quietly picking an environment.
+// Unset means staging. Any value other than "staging" or "production" throws, so a typo fails
+// loudly rather than quietly picking an environment.
 const ceEnv = process.env.NEXT_PUBLIC_CE_ENV;
 if (ceEnv && ceEnv !== "staging" && ceEnv !== "production") {
   throw new Error(`NEXT_PUBLIC_CE_ENV must be "staging" or "production", got "${ceEnv}"`);

@@ -84,7 +84,7 @@ export async function generateMetadata({
   // A confirmed absence renders the 404 page. A transient failure gets plain metadata, not
   // noindex: the page is cached for the revalidate window, and a cached noindex could drop a
   // live product from search. The client query fills the page in.
-  if (!product) return { title: "Product" };
+  if (!product) return { title: "Product", alternates: { canonical: productRoute(slug).path } };
   return createProductMetadata(seo, product, productRoute(slug));
 }
 
