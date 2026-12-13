@@ -1,4 +1,5 @@
 ---
+import { serializeJsonLd } from "@commercengine/seo/astro";
 import ArticlePost from "../../components/blog/ArticlePost";
 import Layout from "../../layouts/Layout.astro";
 import { ARTICLES, getArticleBySlug, getRelatedArticles } from "../../lib/blog-data";
@@ -41,7 +42,7 @@ const articleSchema = {
     is:inline
     slot="head"
     type="application/ld+json"
-    set:html={JSON.stringify(articleSchema)}
+    set:html={serializeJsonLd(articleSchema)}
   />
   <main class="pt-6">
     <ArticlePost article={article} related={related} />

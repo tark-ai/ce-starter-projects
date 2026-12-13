@@ -6,10 +6,14 @@ import type {
   SearchProductsBody,
 } from "@commercengine/storefront";
 import { useQuery } from "@tanstack/react-query";
-import { getSdk } from "./storefront-client";
+import { storefront } from "./storefront-client";
 
+/**
+ * Catalog reads are public: API-key-backed, cacheable, and never part of the session
+ * lifecycle. Only session-bound calls (the wishlist) go through `getSdk()`.
+ */
 function publicSdkClient() {
-  return getSdk();
+  return storefront.publicStorefront();
 }
 
 // --- List Products (simple listing, e.g. home featured row) ---

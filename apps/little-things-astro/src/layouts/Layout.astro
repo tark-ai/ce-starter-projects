@@ -1,5 +1,6 @@
 ---
 import type { CommerceSeoHead } from "@commercengine/seo";
+import { getCheckoutOrigin } from "@commercengine/checkout";
 import { ClientRouter } from "astro:transitions";
 import "@fontsource-variable/inter";
 import "@fontsource/instrument-serif/400.css";
@@ -12,6 +13,7 @@ import Footer from "../components/footer/Footer";
 import Toasts from "../components/Toasts";
 import { SITE_NAME, SITE_URL } from "../lib/constants";
 import { publicSdk } from "../lib/storefront";
+import { checkoutEnvironment, storefrontConfig } from "../lib/storefront-config";
 
 interface Props {
   seoHead?: CommerceSeoHead;
@@ -46,12 +48,20 @@ try {
 } catch {
   categories = [];
 }
+
+// Warm the Hosted Checkout origin before the client runtime creates its iframe.
+const checkoutOrigin = getCheckoutOrigin({
+  storeId: storefrontConfig.storeId,
+  environment: checkoutEnvironment,
+});
 ---
 
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="preconnect" href={checkoutOrigin} crossorigin="anonymous" />
+    <link rel="dns-prefetch" href={checkoutOrigin} />
     <link rel="icon" href="/favicon.svg" />
     {seoHead ? (
       <>

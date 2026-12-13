@@ -1,4 +1,5 @@
 ---
+import { serializeJsonLd } from "@commercengine/seo/astro";
 import type { Item } from "@commercengine/storefront";
 import HomeContent from "../components/content/HomeContent";
 import Layout from "../layouts/Layout.astro";
@@ -54,13 +55,13 @@ const organizationSchema = {
     is:inline
     slot="head"
     type="application/ld+json"
-    set:html={JSON.stringify(websiteSchema)}
+    set:html={serializeJsonLd(websiteSchema)}
   />
   <script
     is:inline
     slot="head"
     type="application/ld+json"
-    set:html={JSON.stringify(organizationSchema)}
+    set:html={serializeJsonLd(organizationSchema)}
   />
   <HomeContent client:idle initialProducts={products} />
 </Layout>

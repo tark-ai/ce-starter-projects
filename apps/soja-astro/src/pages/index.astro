@@ -1,9 +1,9 @@
 ---
+import { serializeJsonLd } from "@commercengine/seo/astro";
 import type { Item } from "@commercengine/storefront";
 import HomeContent from "../components/views/HomeContent";
 import Layout from "../layouts/Layout.astro";
 import { SITE_NAME, SITE_URL } from "../lib/constants";
-import { safeJsonLd } from "../lib/json-ld";
 import { publicSdk } from "../lib/storefront";
 
 const FRAMEWORK = "Astro";
@@ -49,12 +49,12 @@ const organizationSchema = {
   title={`${SITE_NAME} — Commerce Engine + ${FRAMEWORK} Starter Template`}
   description={description}
 >
-  <script is:inline slot="head" type="application/ld+json" set:html={safeJsonLd(websiteSchema)} />
+  <script is:inline slot="head" type="application/ld+json" set:html={serializeJsonLd(websiteSchema)} />
   <script
     is:inline
     slot="head"
     type="application/ld+json"
-    set:html={safeJsonLd(organizationSchema)}
+    set:html={serializeJsonLd(organizationSchema)}
   />
   <HomeContent client:load initialSkus={skus} />
 </Layout>

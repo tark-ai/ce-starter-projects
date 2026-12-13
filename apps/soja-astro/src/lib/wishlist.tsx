@@ -1,7 +1,7 @@
 import { createSerialQueue } from "@ce/soja-shared/lib/async-queue";
 import type { SojaWishlistPanel } from "@ce/soja-shared/lib/wishlist";
 import { toast } from "@ce/soja-ui/components/ui/sonner";
-import type { Item } from "@commercengine/storefront";
+import type { WishlistItem } from "@commercengine/storefront";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createContext,
@@ -37,7 +37,7 @@ const addListeners = new Set<() => void>();
  * in onSuccess, which is not ordered against the queue handing off to the next op.
  * Module-scoped like the queue, or one island would decide against another's stale copy.
  */
-let confirmed: Item[] | null = null;
+let confirmed: WishlistItem[] | null = null;
 
 interface WishlistTarget {
   productId: string;
@@ -53,7 +53,11 @@ function errorMessage(error: unknown, fallback: string): string {
   return fallback;
 }
 
-function containsItem(items: Item[], productId: string, variantId?: string | null): boolean {
+function containsItem(
+  items: WishlistItem[],
+  productId: string,
+  variantId?: string | null
+): boolean {
   return items.some((item) => {
     if (item.product_id !== productId) return false;
     return variantId ? item.variant_id === variantId : true;
@@ -85,7 +89,7 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
         const { data, error } = await getSdk().cart.getWishlist();
         if (error) throw new Error(error.message);
         confirmed = data?.products ?? [];
-        return data ?? { products: [] as Item[] };
+        return data ?? { products: [] as WishlistItem[] };
       }),
   });
 

@@ -1,12 +1,17 @@
 import { swapFunctions, type TransitionBeforeSwapEvent } from "astro:transitions/client";
-import { initStorefront } from "@/lib/storefront-client";
+import { getCheckout } from "@commercengine/checkout";
+import { routes, site } from "@/lib/commerce-seo.config";
+import { initStorefront, storefront } from "@/lib/storefront-client";
 
 const PAGE_CONTENT_SELECTOR = "[data-page-content]";
 
 let runtimeInstalled = false;
 
 function bootstrapStorefront() {
-  void initStorefront();
+  // Idempotent: checkout starts once per document, the session bootstrap is memoized.
+  void initStorefront().catch(() => {
+    // Retried on the next `astro:page-load`; session-bound calls also mint on demand.
+  });
 }
 
 function handleBeforeSwap(event: TransitionBeforeSwapEvent) {
@@ -39,45 +44,56 @@ function onBeforeSwap(event: Event) {
 }
 
 /**
- * Register WebMCP tools once the storefront session exists.
+ * WebMCP tools, following the @commercengine/ai Astro recipe. Each `astro:page-load` aborts the
+ * previous registration, and one still in progress, before starting the next, so a navigation
+ * can never leave two registrations claiming the same tool names.
  *
- * View Transitions replace the document, so the previous registration is aborted before
- * re-registering — otherwise every navigation would install a duplicate tool set.
+ * `lifecycle` cancels a registration that has not finished; `registration` revokes one that did.
  */
-let agentTools: AbortController | null = null;
+let lifecycle: AbortController | null = null;
+let registration: AbortController | null = null;
 
-async function registerAgentTools() {
-  const [
-    { registerCommerceWebMcp },
-    { createHostedCheckoutBridge },
-    { getCheckout },
-    { storefront },
-    { routes, site },
-  ] = await Promise.all([
-    import("@commercengine/ai/webmcp"),
-    import("@commercengine/ai/checkout"),
-    import("@commercengine/checkout"),
-    import("./storefront-client"),
-    import("./seo-config"),
-  ]);
+function registerAgentTools() {
+  lifecycle?.abort();
+  registration?.abort();
+  registration = null;
 
-  agentTools?.abort();
-  agentTools = await registerCommerceWebMcp({
-    storefront,
-    siteUrl: site.url,
-    routes,
-    checkout: createHostedCheckoutBridge({ getState: () => getCheckout() }),
-    navigation: {
-      navigate: (url) => {
-        window.location.href = url;
+  const current = new AbortController();
+  lifecycle = current;
+
+  void (async () => {
+    const [{ registerCommerceWebMcp }, { createHostedCheckoutBridge }] = await Promise.all([
+      import("@commercengine/ai/webmcp"),
+      import("@commercengine/ai/checkout"),
+    ]);
+    if (current.signal.aborted) return;
+
+    const controller = await registerCommerceWebMcp({
+      storefront,
+      siteUrl: site.url,
+      routes,
+      checkout: createHostedCheckoutBridge({ getState: () => getCheckout() }),
+      navigation: {
+        navigate: (url) => {
+          window.location.href = url;
+        },
       },
-    },
-    // The package reports the outcome; `unsupported` is the ordinary case in a browser
-    // without WebMCP, not a fault.
-    diagnostics: import.meta.env.DEV
-      ? // biome-ignore lint/suspicious/noConsole: development diagnostic
-        (event) => console.info("[commerce-ai]", event.code, event.message ?? "")
-      : undefined,
+      signal: current.signal,
+      // The package reports the outcome; `unsupported` is the ordinary case in a browser
+      // without WebMCP, not a fault.
+      diagnostics: import.meta.env.DEV
+        ? // biome-ignore lint/suspicious/noConsole: development diagnostic
+          (event) => console.info("[commerce-ai]", event.code, event.message ?? "")
+        : undefined,
+    });
+
+    if (current.signal.aborted) controller?.abort();
+    else registration = controller;
+  })().catch((error) => {
+    // A cancelled registration is our own cleanup arriving, not a fault.
+    if (current.signal.aborted) return;
+    // biome-ignore lint/suspicious/noConsole: registration failures are otherwise invisible
+    console.error("[commerce-ai] registration failed", error);
   });
 }
 
@@ -86,7 +102,7 @@ export function installLineaClientRuntime() {
   runtimeInstalled = true;
 
   document.addEventListener("astro:page-load", bootstrapStorefront);
-  document.addEventListener("astro:page-load", () => void registerAgentTools());
+  document.addEventListener("astro:page-load", registerAgentTools);
   document.addEventListener("astro:before-swap", onBeforeSwap);
 
   bootstrapStorefront();

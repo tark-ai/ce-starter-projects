@@ -1,6 +1,9 @@
 ---
+import { breadcrumbJsonLd, categoryJsonLd } from "@commercengine/seo";
+import { serializeJsonLd } from "@commercengine/seo/astro";
 import Layout from "../../layouts/Layout.astro";
 import CategoryContent from "../../components/category/CategoryContent";
+import { seo, site } from "../../lib/seo";
 import { publicSdk } from "../../lib/storefront";
 
 export async function getStaticPaths() {
@@ -21,8 +24,6 @@ const displayName =
   categoryData?.name ??
   (category ? category.charAt(0).toUpperCase() + category.slice(1) : "All Products");
 
-const siteUrl = import.meta.env.SITE || "https://linea-astro.demo.commercengine.com";
-
 const { data: skusData } = await publicSdk.catalog.listSkus({
   page: 1,
   limit: 20,
@@ -30,43 +31,45 @@ const { data: skusData } = await publicSdk.catalog.listSkus({
 });
 
 const categoryDescription = `Shop ${displayName} from LINEA. Discover our curated collection of minimalist jewelry crafted for the modern individual.`;
+const path = `/category/${category}`;
 
-const breadcrumbSchema = {
-  "@context": "https://schema.org",
-  "@type": "BreadcrumbList",
-  itemListElement: [
-    { "@type": "ListItem", position: 1, name: "Home", item: siteUrl },
-    {
-      "@type": "ListItem",
-      position: 2,
-      name: displayName,
-      item: `${siteUrl}/category/${category}`,
-    },
-  ],
-};
+// A catalog category: head, CollectionPage JSON-LD and breadcrumb from one resolved context.
+// The storefront copy stands in where the catalog has no description of its own.
+const page = categoryData
+  ? await seo.categoryPage(
+      { ...categoryData, description: categoryData.description || categoryDescription },
+      { path, slug: category }
+    )
+  : undefined;
+// "shop" is not a catalog record and has no Markdown mirror, so its page is stated directly.
+const context = page?.context ?? seo.pageContext({ path, title: displayName, markdown: false });
 
-const collectionSchema = {
-  "@context": "https://schema.org",
-  "@type": "CollectionPage",
-  name: displayName,
-  description: categoryDescription,
-  url: `${siteUrl}/category/${category}`,
+const breadcrumb = serializeJsonLd(
+  breadcrumbJsonLd([
+    { name: "Home", url: site.url },
+    { name: displayName, url: context.canonicalUrl },
+  ])
+);
+
+const pageHead = page?.head();
+const seoHead = pageHead && {
+  ...pageHead,
+  scripts: [...pageHead.scripts, { type: "application/ld+json" as const, content: breadcrumb }],
 };
+const shopCollection = page
+  ? undefined
+  : serializeJsonLd(categoryJsonLd({ name: displayName, description: categoryDescription }, context));
 ---
 
-<Layout title={`${displayName} | LINEA`} description={categoryDescription}>
-  <script
-    is:inline
-    slot="head"
-    type="application/ld+json"
-    set:html={JSON.stringify(breadcrumbSchema)}
-  />
-  <script
-    is:inline
-    slot="head"
-    type="application/ld+json"
-    set:html={JSON.stringify(collectionSchema)}
-  />
+<Layout seoHead={seoHead} title={`${displayName} | LINEA`} description={categoryDescription}>
+  <Fragment slot="head">
+    {shopCollection && (
+      <>
+        <script is:inline type="application/ld+json" set:html={breadcrumb} />
+        <script is:inline type="application/ld+json" set:html={shopCollection} />
+      </>
+    )}
+  </Fragment>
   <CategoryContent
     client:idle
     category={category!}

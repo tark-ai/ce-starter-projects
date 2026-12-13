@@ -1,7 +1,15 @@
 import type { SojaProductDetail } from "@ce/soja-shared/lib/product-meta";
 import type { Category, Item, Pagination, SearchProductsBody } from "@commercengine/storefront";
 import { useQuery } from "@tanstack/react-query";
-import { getSdk } from "./storefront-client";
+import { storefront } from "./storefront-client";
+
+/**
+ * Catalog reads are public: API-key-backed, cacheable, and never part of the session
+ * lifecycle. Only session-bound calls (the wishlist) go through `getSdk()`.
+ */
+function publicSdkClient() {
+  return storefront.publicStorefront();
+}
 
 // --- Search Products (query, category filter, sort) ---
 
@@ -30,7 +38,7 @@ export function useSearchProducts(options: UseSearchProductsOptions = {}): UseSe
       if (filter) body.filter = filter;
       if (sort) body.sort = sort;
 
-      const { data, error } = await getSdk().catalog.searchProducts(body);
+      const { data, error } = await publicSdkClient().catalog.searchProducts(body);
       if (error) throw new Error(error.message);
       return data;
     },
@@ -55,7 +63,7 @@ export function useSimilarProducts(productId: string): UseSimilarProductsResult 
   const query = useQuery({
     queryKey: ["similarProducts", productId],
     queryFn: async () => {
-      const { data, error } = await getSdk().catalog.listSimilarProducts({
+      const { data, error } = await publicSdkClient().catalog.listSimilarProducts({
         product_id: [productId],
       });
       if (error) throw new Error(error.message);
@@ -87,7 +95,9 @@ export function useProductDetail(
   const query = useQuery({
     queryKey: ["productDetail", slug],
     queryFn: async () => {
-      const { data, error } = await getSdk().catalog.getProductDetail({ product_id: slug });
+      const { data, error } = await publicSdkClient().catalog.getProductDetail({
+        product_id: slug,
+      });
       if (error) throw new Error(error.message);
       return data;
     },
@@ -117,7 +127,7 @@ export function useCategories(options: { enabled?: boolean } = {}): UseCategorie
   const query = useQuery({
     queryKey: ["categories"],
     queryFn: async () => {
-      const { data, error } = await getSdk().catalog.listCategories();
+      const { data, error } = await publicSdkClient().catalog.listCategories();
       if (error) throw new Error(error.message);
       return data;
     },

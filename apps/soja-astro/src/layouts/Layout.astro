@@ -1,5 +1,6 @@
 ---
 import type { CommerceSeoHead } from "@commercengine/seo";
+import { getCheckoutOrigin } from "@commercengine/checkout";
 import { ClientRouter } from "astro:transitions";
 import "@fontsource/averia-serif-libre/300.css";
 import "@fontsource/averia-serif-libre/400.css";
@@ -12,6 +13,7 @@ import Navigation from "../components/header/Navigation";
 import Toasts from "../components/Toasts";
 import { OG_IMAGE, SITE_NAME, SITE_URL } from "../lib/constants";
 import { publicSdk } from "../lib/storefront";
+import { checkoutEnvironment, storefrontConfig } from "../lib/storefront-config";
 
 interface Props {
   seoHead?: CommerceSeoHead;
@@ -45,12 +47,20 @@ try {
 } catch {
   categories = [];
 }
+
+// Warm the Hosted Checkout origin before the client runtime creates its iframe.
+const checkoutOrigin = getCheckoutOrigin({
+  storeId: storefrontConfig.storeId,
+  environment: checkoutEnvironment,
+});
 ---
 
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="preconnect" href={checkoutOrigin} crossorigin="anonymous" />
+    <link rel="dns-prefetch" href={checkoutOrigin} />
     <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     {seoHead ? (
