@@ -6,7 +6,9 @@ import { PoweredByBadge } from "@ce/ui/components/ui/powered-by-badge";
 import Navigation from "../components/header/Navigation";
 import Footer from "../components/footer/Footer";
 import type { CommerceSeoHead } from "@commercengine/seo";
+import { getCheckoutOrigin } from "@commercengine/checkout";
 import { publicSdk } from "../lib/storefront";
+import { checkoutEnvironment, storefrontConfig } from "../lib/storefront-config";
 
 interface Props {
   /**
@@ -38,6 +40,12 @@ const canonical = canonicalUrl || new URL(Astro.url.pathname, siteUrl).href;
 
 const { data } = await publicSdk.catalog.listCategories();
 const categories = data?.categories ?? [];
+
+// Warm the Hosted Checkout origin before the client runtime creates its iframe.
+const checkoutOrigin = getCheckoutOrigin({
+  storeId: storefrontConfig.storeId,
+  environment: checkoutEnvironment,
+});
 ---
 
 <html lang="en">
@@ -45,13 +53,15 @@ const categories = data?.categories ?? [];
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="/favicon.svg" />
+    <link rel="preconnect" href={checkoutOrigin} crossorigin="anonymous" />
+    <link rel="dns-prefetch" href={checkoutOrigin} />
     <title>{seoHead?.title ?? title}</title>
     {seoHead ? (
       <>
         {seoHead.meta.map((tag) => <meta {...tag} />)}
         {seoHead.links.map((tag) => <link {...tag} />)}
         {seoHead.scripts.map((tag) => (
-          <script type={tag.type} set:html={tag.content} />
+          <script is:inline type={tag.type} set:html={tag.content} />
         ))}
       </>
     ) : (

@@ -1,6 +1,6 @@
 <script lang="ts">
-import PrivacyPolicyContent from "$lib/components/legal/PrivacyPolicyContent.svelte";
-import { SITE_NAME, SITE_URL } from "$lib/seo";
+import PrivacyPolicyContent from "#lib/components/legal/PrivacyPolicyContent.svelte";
+import { SITE_NAME, SITE_URL } from "#lib/seo.js";
 </script>
 
 <svelte:head>

@@ -3,11 +3,12 @@ import "@fontsource-variable/dm-sans";
 import "./globals.css";
 
 import { PoweredByBadge } from "@ce/ui/components/ui/powered-by-badge";
+import { getCheckoutOrigin } from "@commercengine/checkout";
 import type { Metadata } from "next";
 import Footer from "@/components/footer/Footer";
 import Header from "@/components/header/Header";
 import { SITE_NAME, SITE_URL } from "@/lib/constants";
-import { storefront } from "@/lib/storefront";
+import { checkoutConfig, storefront } from "@/lib/storefront";
 import { Providers } from "./providers";
 
 export const metadata: Metadata = {
@@ -29,6 +30,12 @@ export const metadata: Metadata = {
   icons: { icon: "/favicon.svg" },
 };
 
+/**
+ * The hidden checkout iframe loads on every page. Warming its origin takes the DNS + TLS
+ * handshake off that path.
+ */
+const checkoutOrigin = getCheckoutOrigin(checkoutConfig);
+
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const sdk = storefront.publicStorefront();
   const { data } = await sdk.catalog.listCategories();
@@ -36,6 +43,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   return (
     <html lang="en">
+      <head>
+        <link rel="preconnect" href={checkoutOrigin} crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href={checkoutOrigin} />
+      </head>
       <body>
         <Providers>
           <div className="min-h-screen bg-background">

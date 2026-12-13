@@ -6,7 +6,8 @@
  * would not work: a framework router gives `/product/[slug]` priority over any catch-all, so
  * `/product/x.md` would be claimed by the page route.
  */
-import { createCommerceSeo } from "@commercengine/seo";
+import { fileURLToPath } from "node:url";
+import { createCommerceSeo, isProductionDeployment } from "@commercengine/seo";
 import { writeCommerceSeoAssets } from "@commercengine/seo/build";
 import { createStorefront, Environment } from "@commercengine/storefront";
 import { loadEnv, requireCredentials } from "./env.mjs";
@@ -30,9 +31,16 @@ const seo = createCommerceSeo({
     locale: "en_US",
   },
   routes: { productBase: "/product", categoryBase: "/category" },
-  // A local build is not a production deployment, so detection would mark everything noindex.
-  indexable: true,
+  // This script runs without NODE_ENV, which detection reads as "not production". A build is
+  // production unless the host says it is a preview (VERCEL_ENV, Netlify CONTEXT, a Cloudflare
+  // branch), so robots.txt and the Markdown mirrors agree with the pages' robots meta.
+  indexable: isProductionDeployment({ env: { ...process.env, NODE_ENV: "production" } }),
 });
 
-const assets = await writeCommerceSeoAssets(seo, { outDir: "public" });
-console.log(`[seo] wrote ${assets.length} assets into public/`);
+// Resolved from this file, so the assets land in this app whatever the working directory.
+const publicDir = fileURLToPath(new URL("../public/", import.meta.url));
+
+// Returns the number of files written: assets stream to disk one bounded batch at a
+// time, so a large catalog never holds every generated Markdown body in memory.
+const written = await writeCommerceSeoAssets(seo, { outDir: publicDir });
+console.log(`[seo] wrote ${written} assets into public/`);

@@ -1,4 +1,5 @@
-/** biome-ignore-all lint/security/noDangerouslySetInnerHtml: used to set JSON-LD data during build time */
+/** biome-ignore-all lint/security/noDangerouslySetInnerHtml: JSON-LD escaped by serializeJsonLd */
+import { serializeJsonLd } from "@commercengine/seo";
 import { SITE_NAME, SITE_URL } from "@/lib/constants";
 import { storefront } from "@/lib/storefront";
 import { HomeContent } from "./home-content";
@@ -42,7 +43,7 @@ export default async function Home() {
         <script
           key={schema["@type"]}
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }}
         />
       ))}
       <HomeContent initialProducts={data?.skus ?? []} />

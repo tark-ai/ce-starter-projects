@@ -1,6 +1,6 @@
 <script lang="ts">
 import { imagePaths } from "@ce/ui/lib/images";
-import { ikResponsive } from "$lib/imagekit";
+import { ikResponsive } from "#lib/imagekit.js";
 import ArrowRight from "lucide-svelte/icons/arrow-right";
 
 const founders = ikResponsive(imagePaths.founders);

@@ -28,7 +28,7 @@ const dateFormatter = new Intl.DateTimeFormat("en-GB", {
 export function formatAttributeValue(attribute: ProductAttribute): string {
   switch (attribute.type) {
     case "color":
-      return attribute.value.map((color) => color.name).join(", ");
+      return attribute.value.name;
     case "multi-select":
       return attribute.value.join(", ");
     case "boolean":
@@ -80,7 +80,7 @@ export function toAttributeSpecs(
       key: attribute.key,
       name: attribute.name || attribute.key,
       value: formatAttributeValue(attribute),
-      swatches: attribute.type === "color" ? attribute.value.map((color) => ({ ...color })) : [],
+      swatches: attribute.type === "color" ? [{ ...attribute.value }] : [],
     }))
     .filter((spec) => spec.value.length > 0);
 }

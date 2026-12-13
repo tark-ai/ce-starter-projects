@@ -4,7 +4,7 @@ import type {
   Pagination as PaginationType,
   SearchProductsBody,
 } from "@commercengine/storefront";
-import { getSdk } from "$lib/storefront";
+import { getPublicSdk } from "#lib/storefront.js";
 import FilterSortBar from "./FilterSortBar.svelte";
 import PlpHero from "./PlpHero.svelte";
 import ProductGrid from "./ProductGrid.svelte";
@@ -72,7 +72,7 @@ $effect(() => {
   baseFacetsLoaded = true;
 
   const filter = buildFilter({});
-  getSdk()
+  getPublicSdk()
     .catalog.searchProducts({ query: "", page: 1, limit: 1, facets: ["*"], filter })
     .then(({ data }) => {
       if (data?.facet_distribution) {
@@ -117,7 +117,7 @@ $effect(() => {
     filter,
   };
 
-  getSdk()
+  getPublicSdk()
     .catalog.searchProducts(body)
     .then(({ data, error }) => {
       if (error) {

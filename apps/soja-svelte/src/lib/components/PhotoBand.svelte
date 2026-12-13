@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { Snippet } from "svelte";
-import { cn } from "$lib/utils";
+import { cn } from "#lib/utils.js";
 
 type Height = "natural" | "screen" | "band" | "auto";
 type Align = "top-left" | "bottom-left" | "bottom-right" | "center";

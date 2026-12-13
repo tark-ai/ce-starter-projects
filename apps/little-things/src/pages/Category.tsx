@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useLocation, useParams } from "react-router-dom";
 import { Seo } from "@/components/Seo";
 import { useCategories, useListSkus, useSearchProducts } from "@/lib/hooks";
 import { useCommerceSeoHead } from "@/lib/seo";
@@ -55,7 +55,7 @@ const Category = () => {
   );
   const categoryId = matchedCategory?.id;
   const categoryName = matchedCategory?.name;
-  const seoHead = useCommerceSeoHead(matchedCategory, "category");
+  const { pathname } = useLocation();
 
   const hasUserFilters = Object.keys(filters).length > 0;
 
@@ -111,6 +111,12 @@ const Category = () => {
   const pagination = hasUserFilters ? searchResult.pagination : listSkusResult.pagination;
   const isLoading = hasUserFilters ? searchResult.isLoading : listSkusResult.isLoading;
   const currency = skus[0]?.pricing?.currency ?? "INR";
+  const seoHead = useCommerceSeoHead(
+    matchedCategory,
+    "category",
+    { path: pathname, slug: category },
+    skus
+  );
 
   const handlePageChange = (newPage: number) => {
     setPage(newPage);

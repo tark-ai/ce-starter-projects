@@ -1,6 +1,6 @@
 <script lang="ts">
-import type { Article } from "$lib/blog-data";
-import { routeToHref } from "$lib/little-things-routing";
+import type { Article } from "#lib/blog-data.js";
+import { routeToHref } from "#lib/little-things-routing.js";
 import ArticleCard from "../blog/ArticleCard.svelte";
 
 interface Props {

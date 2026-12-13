@@ -89,7 +89,8 @@ const App = () => {
 
   useEffect(() => {
     mounted.current = true;
-    let cancelled = false;
+    // Cancels a registration still in flight on unmount; `agentTools` revokes one that finished.
+    const lifecycle = new AbortController();
     let agentTools: AbortController | null = null;
 
     // WebMCP registration is not a session bootstrap. Register immediately so public catalog
@@ -97,19 +98,21 @@ const App = () => {
     void registerAgentTools((url) => {
       window.history.pushState({}, "", url);
       window.dispatchEvent(new PopStateEvent("popstate"));
-    })
+    }, lifecycle.signal)
       .then((controller) => {
-        if (cancelled) controller?.abort();
+        if (lifecycle.signal.aborted) controller?.abort();
         else agentTools = controller;
       })
       .catch((error) => {
+        // A cancelled registration rejects too; that is this effect's own cleanup, not a fault.
+        if (lifecycle.signal.aborted) return;
         // biome-ignore lint/suspicious/noConsole: surface registration failures for debugging
         console.error("Failed to register Commerce Engine agent tools:", error);
       });
 
     void runBootstrap();
     return () => {
-      cancelled = true;
+      lifecycle.abort();
       mounted.current = false;
       agentTools?.abort();
       destroyCheckout();

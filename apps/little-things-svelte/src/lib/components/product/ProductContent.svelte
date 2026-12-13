@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { Item, Product } from "@commercengine/storefront";
-import { browser } from "$app/environment";
-import { replaceState } from "$app/navigation";
+import { browser } from "$app/env";
+import { goto } from "$app/navigation";
 import { page } from "$app/state";
 import {
   findVariantBySelection,
@@ -9,7 +9,7 @@ import {
   getVariantOptionSelection,
   hasAllOptionsSelected,
   optionQueryParamKey,
-} from "$lib/variants";
+} from "#lib/variants.js";
 import DetailTabs from "./DetailTabs.svelte";
 import ProductImageGallery from "./ProductImageGallery.svelte";
 import ProductInfo from "./ProductInfo.svelte";
@@ -24,9 +24,12 @@ let { product, similarItems = [] }: Props = $props();
 
 const optionKeys = $derived(product.variant_options?.map((option) => option.key) ?? []);
 const emptySearchParams = new URLSearchParams();
+// Kit 3 keeps `page.url` on the loaded URL after a shallow `goto` and reports the shallow
+// target as `page.shallow.url`. The selected variant lives in that URL's query string.
+const currentUrl = $derived(page.shallow?.url ?? page.url);
 
 function getSearchParams() {
-  return browser ? page.url.searchParams : emptySearchParams;
+  return browser ? currentUrl.searchParams : emptySearchParams;
 }
 
 const variantFromUrl = $derived.by(() => {
@@ -87,14 +90,14 @@ const displayImages = $derived(
 
 function replaceSearchParams(nextParams: URLSearchParams) {
   const query = nextParams.toString();
-  const nextUrl = query ? `${page.url.pathname}?${query}` : page.url.pathname;
-  replaceState(nextUrl, page.state);
+  const nextUrl = query ? `${currentUrl.pathname}?${query}` : currentUrl.pathname;
+  void goto(nextUrl, { shallow: true, replace: true, state: page.state });
 }
 
 $effect(() => {
   if (!browser || !product.has_variant) return;
 
-  const nextParams = new URLSearchParams(page.url.searchParams);
+  const nextParams = new URLSearchParams(currentUrl.search);
   let changed = false;
 
   const hasAnyOptionParam = optionKeys.some((key) => nextParams.has(optionQueryParamKey(key)));
@@ -159,7 +162,7 @@ $effect(() => {
 function handleOptionChange(optionKey: string, optionValue: string) {
   if (!product.has_variant) return;
 
-  const nextParams = new URLSearchParams(page.url.searchParams);
+  const nextParams = new URLSearchParams(currentUrl.search);
   nextParams.set(optionQueryParamKey(optionKey), optionValue);
 
   const nextSelection: Record<string, string> = {};

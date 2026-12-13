@@ -1,7 +1,7 @@
 import { CategoryFilterRow, PLPHero, ProductGrid, SortSelect } from "@ce/soja-shared/category";
 import { BrandPillars } from "@ce/soja-shared/content";
 import { useMemo, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useLocation, useParams } from "react-router-dom";
 import { Layout } from "@/components/Layout";
 import { Seo } from "@/components/Seo";
 import { buildFilter } from "@/lib/build-filter";
@@ -34,7 +34,7 @@ const Category = () => {
     [categories, categorySlug]
   );
 
-  const seoHead = useCommerceSeoHead(activeCategory, "category");
+  const { pathname } = useLocation();
 
   const filterItems = useMemo(() => {
     const referenceSlugs = new Set<string>(SHOP_CATEGORIES.map((entry) => entry.slug));
@@ -62,6 +62,13 @@ const Category = () => {
     filter: filter.length > 0 ? filter : undefined,
     enabled: !categorySlug || Boolean(activeCategory),
   });
+
+  const seoHead = useCommerceSeoHead(
+    activeCategory,
+    "category",
+    { path: pathname, slug: categorySlug },
+    skus
+  );
 
   const title = activeCategory?.name ?? PLP_COPY.title;
   const subtitle = activeCategory?.description || PLP_COPY.subtitle;

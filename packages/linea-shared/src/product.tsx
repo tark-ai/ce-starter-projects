@@ -81,7 +81,7 @@ type OptionGroup = {
 };
 
 const isVariantPurchasable = (variant: Product["variants"][number]): boolean => {
-  return variant.stock_available || Boolean(variant.backorder);
+  return variant.stock_available;
 };
 
 const isColorVariantOptionValue = (
@@ -206,15 +206,20 @@ export function ProductInfo({
     return groups;
   }, [product, selectedOptions]);
 
-  const displayPrice = selectedVariant?.pricing?.selling_price ?? product.pricing.selling_price;
-  const displayCurrency = selectedVariant?.pricing?.currency ?? product.pricing.currency;
+  // A product with variants has no pricing of its own: show the selected variant's price, then the
+  // product's, then the default variant's. With none, no price is shown.
+  const displayPricing =
+    selectedVariant?.pricing ??
+    product.pricing ??
+    product.variants.find((variant) => variant.is_default)?.pricing ??
+    null;
   const hasCompleteVariantSelection =
     !product.has_variant || (allOptionsSelected && !!selectedVariant);
   const isPurchasable = product.has_variant
     ? selectedVariant
       ? isVariantPurchasable(selectedVariant)
       : false
-    : product.stock_available || Boolean(product.backorder);
+    : product.stock_available;
   const canAddToCart = hasCompleteVariantSelection && isPurchasable && !adding;
 
   const categoryName = product.categories?.[0]?.name;
@@ -271,7 +276,7 @@ export function ProductInfo({
           </div>
           <div className="text-right">
             <p className="text-xl font-light text-foreground">
-              {formatPrice(displayPrice, displayCurrency)}
+              {displayPricing && formatPrice(displayPricing.selling_price, displayPricing.currency)}
             </p>
           </div>
         </div>

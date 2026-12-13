@@ -1,6 +1,6 @@
 <script lang="ts">
-import ImageZoom from "$lib/components/ImageZoom.svelte";
-import StorefrontImage from "$lib/components/StorefrontImage.svelte";
+import ImageZoom from "#lib/components/ImageZoom.svelte";
+import StorefrontImage from "#lib/components/StorefrontImage.svelte";
 
 interface Props {
   images: Array<{

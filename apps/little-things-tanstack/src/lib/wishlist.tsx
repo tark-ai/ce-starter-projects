@@ -1,5 +1,5 @@
 import { toast } from "@ce/little-things-ui/components/ui/sonner";
-import type { Item } from "@commercengine/storefront";
+import type { ApiErrorResponse, WishlistItem } from "@commercengine/storefront";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createContext,
@@ -10,17 +10,13 @@ import {
   useMemo,
   useRef,
 } from "react";
-import {
-  addToWishlist,
-  fetchWishlist,
-  removeFromWishlist as removeWishlistItem,
-} from "./server-fns/wishlist";
 import { ensureClientSessionBootstrapped } from "./session-bootstrap";
+import { onSessionChange, storefront } from "./storefront";
 
 type OnAddListener = () => void;
 
 interface WishlistContextValue {
-  items: Item[];
+  items: WishlistItem[];
   count: number;
   isLoading: boolean;
   isInWishlist: (productId: string, variantId?: string | null) => boolean;
@@ -49,22 +45,134 @@ function getWishlistErrorMessage(error: unknown, fallback: string): string {
   return fallback;
 }
 
+interface WishlistTarget {
+  productId: string;
+  variantId?: string | null;
+}
+
+interface WishlistResponse {
+  data: { products: WishlistItem[] } | null;
+  error: ApiErrorResponse | null;
+  response: Response;
+}
+
+/**
+ * Runs a wishlist call on the browser session (`clientStorefront()`).
+ *
+ * A 401 means storefront-sdk ended a session the API refused: 0.17 clears it after a definitive
+ * refresh rejection, and `onTokensCleared` has already told the provider. The previous identity's
+ * list went with it, so the call continues on the session that replaces it, or, for a removal,
+ * reports the new, empty list.
+ */
+async function onBrowserSession(
+  call: () => Promise<WishlistResponse>,
+  fallback: string,
+  { repeatOnNewSession, onReplaced }: { repeatOnNewSession: boolean; onReplaced?: () => void }
+): Promise<WishlistItem[]> {
+  await ensureClientSessionBootstrapped();
+  let result = await call();
+
+  if (result.error && result.response.status === 401) {
+    await ensureClientSessionBootstrapped();
+    onReplaced?.();
+    if (!repeatOnNewSession) return [];
+    result = await call();
+  }
+
+  if (result.error) throw new Error(result.error.message || fallback);
+  return result.data?.products ?? [];
+}
+
+function fetchWishlist() {
+  return onBrowserSession(
+    () => storefront.clientStorefront().cart.getWishlist(),
+    "We couldn't load your wishlist.",
+    { repeatOnNewSession: true }
+  );
+}
+
+function addToWishlist({ productId, variantId }: WishlistTarget, onReplaced?: () => void) {
+  return onBrowserSession(
+    () =>
+      storefront
+        .clientStorefront()
+        .cart.addToWishlist({ product_id: productId, variant_id: variantId ?? null }),
+    "We couldn't add this item to your wishlist.",
+    { repeatOnNewSession: true, onReplaced }
+  );
+}
+
+function removeWishlistItem({ productId, variantId }: WishlistTarget, onReplaced?: () => void) {
+  return onBrowserSession(
+    () =>
+      storefront
+        .clientStorefront()
+        .cart.removeFromWishlist({ product_id: productId, variant_id: variantId ?? null }),
+    "We couldn't remove this item from your wishlist.",
+    { repeatOnNewSession: false, onReplaced }
+  );
+}
+
+/** A failed call, carrying the session generation it finished on (see `onCurrentSession`). */
+class WishlistCallError extends Error {
+  constructor(
+    cause: unknown,
+    readonly generation: number
+  ) {
+    // Empty fallback so onError still picks the action-specific message.
+    super(getWishlistErrorMessage(cause, ""));
+  }
+}
+
 export function WishlistProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
+  // Bumped on every session change. A mutation that started under an earlier session answers for
+  // an identity no longer on screen: its list is not applied and its failure is not reported;
+  // the current list is read again instead.
+  const sessionGeneration = useRef(0);
+  const isStale = (generation: number | undefined) => {
+    if (generation === sessionGeneration.current) return false;
+    void queryClient.invalidateQueries({ queryKey: WISHLIST_KEY, exact: true });
+    return true;
+  };
+  // The generation a mutation's answer belongs to: the session it started on or, after a 401,
+  // the session that replaced it (see `onBrowserSession`), whose answer is current. A failure
+  // carries it too, so onError checks the same session as onSuccess.
+  const onCurrentSession =
+    (call: (target: WishlistTarget, onReplaced: () => void) => Promise<WishlistItem[]>) =>
+    async (target: WishlistTarget) => {
+      let generation = sessionGeneration.current;
+      let replaced = false;
+      try {
+        const items = await call(target, () => {
+          generation = sessionGeneration.current;
+          replaced = true;
+        });
+        return { items, generation, replaced };
+      } catch (cause) {
+        throw new WishlistCallError(cause, generation);
+      }
+    };
+  // After a replaced session, the session change has already started reading the new list, and
+  // that read can land after this answer with the list as it was before. Reading again cancels it.
+  const applyAnswer = (items: WishlistItem[], replaced: boolean) => {
+    queryClient.setQueryData(WISHLIST_KEY, items);
+    if (replaced) void queryClient.invalidateQueries({ queryKey: WISHLIST_KEY, exact: true });
+  };
+  const failedOn = (error: unknown, started: number | undefined) =>
+    error instanceof WishlistCallError ? error.generation : started;
   const addListeners = useRef(new Set<OnAddListener>());
   const hasShownQueryError = useRef(false);
   const isClient = typeof window !== "undefined";
 
   const { data, error, isLoading } = useQuery({
     queryKey: WISHLIST_KEY,
-    queryFn: async () => {
-      await ensureClientSessionBootstrapped();
-      return fetchWishlist();
-    },
+    queryFn: fetchWishlist,
+    // The session lives in the browser.
     enabled: isClient,
   });
 
-  const items = data?.products ?? [];
+  const items = data ?? [];
 
   useEffect(() => {
     if (!error) {
@@ -78,22 +186,27 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
     toast.error(getWishlistErrorMessage(error, "We couldn't load your wishlist."));
   }, [error]);
 
+  // A sign-in or sign-out through checkout, or a session storefront-sdk ended: the list on screen
+  // belongs to the previous identity, so drop it and load the new one.
+  useEffect(
+    () =>
+      onSessionChange(() => {
+        sessionGeneration.current += 1;
+        void queryClient.resetQueries({ queryKey: WISHLIST_KEY, exact: true });
+      }),
+    [queryClient]
+  );
+
   const addMutation = useMutation({
-    mutationFn: async ({
-      productId,
-      variantId,
-    }: {
-      productId: string;
-      variantId?: string | null;
-    }) => {
-      await ensureClientSessionBootstrapped();
-      return addToWishlist({ data: { productId, variantId } });
-    },
-    onSuccess: (data) => {
-      queryClient.setQueryData(WISHLIST_KEY, data);
+    mutationFn: onCurrentSession(addToWishlist),
+    onMutate: () => sessionGeneration.current,
+    onSuccess: ({ items, generation, replaced }) => {
+      if (isStale(generation)) return;
+      applyAnswer(items, replaced);
       for (const fn of addListeners.current) fn();
     },
-    onError: (mutationError) => {
+    onError: (mutationError, _variables, started) => {
+      if (isStale(failedOn(mutationError, started))) return;
       toast.error(
         getWishlistErrorMessage(mutationError, "We couldn't add this item to your wishlist.")
       );
@@ -101,20 +214,14 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
   });
 
   const removeMutation = useMutation({
-    mutationFn: async ({
-      productId,
-      variantId,
-    }: {
-      productId: string;
-      variantId?: string | null;
-    }) => {
-      await ensureClientSessionBootstrapped();
-      return removeWishlistItem({ data: { productId, variantId } });
+    mutationFn: onCurrentSession(removeWishlistItem),
+    onMutate: () => sessionGeneration.current,
+    onSuccess: ({ items, generation, replaced }) => {
+      if (isStale(generation)) return;
+      applyAnswer(items, replaced);
     },
-    onSuccess: (data) => {
-      queryClient.setQueryData(WISHLIST_KEY, data);
-    },
-    onError: (mutationError) => {
+    onError: (mutationError, _variables, started) => {
+      if (isStale(failedOn(mutationError, started))) return;
       toast.error(
         getWishlistErrorMessage(mutationError, "We couldn't remove this item from your wishlist.")
       );

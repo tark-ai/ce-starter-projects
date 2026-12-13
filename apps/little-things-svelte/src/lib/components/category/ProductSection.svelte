@@ -1,8 +1,8 @@
 <script lang="ts">
 import type { Item } from "@commercengine/storefront";
 import { ArrowRight } from "lucide-svelte";
-import type { LittleThingsRoute } from "$lib/little-things-routing";
-import { routeToHref } from "$lib/little-things-routing";
+import type { LittleThingsRoute } from "#lib/little-things-routing.js";
+import { routeToHref } from "#lib/little-things-routing.js";
 import ProductCard from "../ProductCard.svelte";
 
 interface Props {

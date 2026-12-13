@@ -1,4 +1,4 @@
-import type { AssociatedOption, Product, Variant } from "@commercengine/storefront";
+import type { AssociatedOption, Product, ProductPricing, Variant } from "@commercengine/storefront";
 
 export type AssociatedOptionValue = AssociatedOption[string];
 
@@ -61,4 +61,19 @@ export function getDefaultVariant(product: Product): Variant | null {
   if (!product.has_variant || product.variants.length === 0) return null;
   const defaultVariant = product.variants.find((variant) => variant.is_default);
   return defaultVariant ?? product.variants[0] ?? null;
+}
+
+/**
+ * The price to show for a product. Once a variant is selected, only its own: another variant's
+ * price would be shown for the one the shopper is about to add. Before that, the default
+ * variant's, then the product's own. `null` when none is configured (a product with variants
+ * carries no product-level pricing), in which case the page shows no price rather than an
+ * invented one.
+ */
+export function getDisplayPricing(
+  product: Product,
+  selectedVariant?: Variant | null
+): ProductPricing | null {
+  if (selectedVariant) return selectedVariant.pricing ?? null;
+  return getDefaultVariant(product)?.pricing ?? product.pricing ?? null;
 }

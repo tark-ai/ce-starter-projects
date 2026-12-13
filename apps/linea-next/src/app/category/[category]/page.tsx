@@ -1,8 +1,10 @@
-/** biome-ignore-all lint/security/noDangerouslySetInnerHtml: JSON-LD at build time */
+/** biome-ignore-all lint/security/noDangerouslySetInnerHtml: JSON-LD escaped by serializeJsonLd */
 /** biome-ignore-all lint/style/useComponentExportOnlyModules: Next.js page conventions */
+import { type CommerceSeoRouteHint, serializeJsonLd } from "@commercengine/seo";
 import { createCategoryMetadata } from "@commercengine/seo/nextjs";
+import type { Item, ProductCategory } from "@commercengine/storefront";
 import type { Metadata } from "next";
-import { SITE_NAME, SITE_URL } from "@/lib/constants";
+import { cache } from "react";
 import { seo } from "@/lib/seo";
 import { storefront } from "@/lib/storefront";
 import { CategoryContent } from "./category-content";
@@ -17,26 +19,73 @@ export async function generateStaticParams() {
   }));
 }
 
+/** The route this file renders, handed to every SEO surface as the hint. */
+function categoryRoute(slug: string): CommerceSeoRouteHint {
+  return { path: `/category/${slug}`, slug };
+}
+
+/**
+ * `generateMetadata` and the page are separate invocations in the App Router; `cache()` lets them
+ * share one catalog read per request. `nested_level` makes each record carry `child_categories`,
+ * which the metadata builder's `ProductCategory` shape needs.
+ */
+const loadCategory = cache(async (slug: string): Promise<ProductCategory | undefined> => {
+  const decoded = decodeURIComponent(slug);
+  const { data } = await storefront.publicStorefront().catalog.listCategories({ nested_level: 4 });
+  return data?.categories?.find((entry) => entry.slug === decoded);
+});
+
+/**
+ * Collection and breadcrumb JSON-LD from one resolved context, with the first page of products
+ * as the collection's item list.
+ */
+async function categoryJsonLd(category: ProductCategory, slug: string, skus: Item[]) {
+  const page = await seo.categoryPage(category, categoryRoute(slug));
+  const listed = skus.slice(0, 20);
+  const urls = await Promise.all(
+    listed.map((item) =>
+      seo.resolveProductUrl({
+        productId: item.product_id,
+        productSlug: item.product_slug ?? item.product_id,
+      })
+    )
+  );
+  const itemListElement = listed
+    .map((item, index) => ({ name: item.product_name, url: urls[index] }))
+    .filter((entry): entry is { name: string; url: string } => Boolean(entry.url))
+    .map((entry, index) => ({ "@type": "ListItem", position: index + 1, ...entry }));
+
+  return [
+    {
+      ...page.jsonLd(),
+      ...(itemListElement.length > 0
+        ? { mainEntity: { "@type": "ItemList", itemListElement } }
+        : {}),
+    },
+    seo.breadcrumbJsonLd([
+      { name: "Home", url: seo.config.site.url },
+      { name: category.name, url: page.context.canonicalUrl },
+    ]),
+  ];
+}
+
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ category: string }>;
 }): Promise<Metadata> {
   const { category } = await params;
-  const { data } = await storefront.publicStorefront().catalog.listCategories({ nested_level: 4 });
-  const matched = data?.categories?.find((entry) => entry.slug === decodeURIComponent(category));
+  const matched = await loadCategory(category);
 
   if (!matched) return { title: decodeURIComponent(category) };
-  return createCategoryMetadata(seo, matched);
+  return createCategoryMetadata(seo, matched, categoryRoute(category));
 }
 
 export default async function CategoryPage({ params }: { params: Promise<{ category: string }> }) {
   const { category } = await params;
   const sdk = storefront.publicStorefront();
 
-  const { data: categoriesData } = await sdk.catalog.listCategories();
-  const categories = categoriesData?.categories ?? [];
-  const matched = categories.find((c) => c.slug === category);
+  const matched = await loadCategory(category);
 
   const { data: skusData } = await sdk.catalog.listSkus({
     page: 1,
@@ -44,41 +93,9 @@ export default async function CategoryPage({ params }: { params: Promise<{ categ
     category_id: matched?.id ? [matched.id] : undefined,
   });
 
-  const decoded = decodeURIComponent(category);
-  const displayName = matched?.name ?? decoded.charAt(0).toUpperCase() + decoded.slice(1);
-  const categoryUrl = `${SITE_URL}/category/${category}`;
   const skus = skusData?.skus ?? [];
-
-  const jsonLd = [
-    {
-      "@context": "https://schema.org",
-      "@type": "CollectionPage",
-      name: displayName,
-      description: `Shop ${displayName} from ${SITE_NAME}. Discover our curated collection of minimalist jewelry crafted for the modern individual.`,
-      url: categoryUrl,
-      ...(skus.length > 0
-        ? {
-            mainEntity: {
-              "@type": "ItemList",
-              itemListElement: skus.slice(0, 20).map((item, i) => ({
-                "@type": "ListItem",
-                position: i + 1,
-                url: `${SITE_URL}/product/${item.product_slug}`,
-                name: item.product_name,
-              })),
-            },
-          }
-        : {}),
-    },
-    {
-      "@context": "https://schema.org",
-      "@type": "BreadcrumbList",
-      itemListElement: [
-        { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
-        { "@type": "ListItem", position: 2, name: displayName },
-      ],
-    },
-  ];
+  // An unresolved slug is not a catalog record, so it gets no structured data or canonical.
+  const jsonLd = matched ? await categoryJsonLd(matched, category, skus) : [];
 
   return (
     <>
@@ -86,7 +103,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ categ
         <script
           key={schema["@type"]}
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }}
         />
       ))}
       <CategoryContent initialSkus={skus} initialPagination={skusData?.pagination} />

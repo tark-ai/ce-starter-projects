@@ -7,7 +7,7 @@ import type {
   SearchProductsBody,
 } from "@commercengine/storefront";
 import { useQuery } from "@tanstack/react-query";
-import { sdk } from "./storefront";
+import { publicSdk } from "./storefront";
 
 // --- List Products (simple listing, e.g. home carousel) ---
 
@@ -30,7 +30,7 @@ export function useProducts(options: UseProductsOptions = {}): UseProductsResult
   const query = useQuery({
     queryKey: ["products", { page, limit, category_id }],
     queryFn: async () => {
-      const { data, error } = await sdk.catalog.listProducts({ page, limit, category_id });
+      const { data, error } = await publicSdk.catalog.listProducts({ page, limit, category_id });
       if (error) throw new Error(error.message);
       return data;
     },
@@ -65,7 +65,7 @@ export function useListSkus(options: UseListSkusOptions = {}): UseListSkusResult
   const rqQuery = useQuery({
     queryKey: ["listSkus", { page, limit, category_id }],
     queryFn: async () => {
-      const { data, error } = await sdk.catalog.listSkus({ page, limit, category_id });
+      const { data, error } = await publicSdk.catalog.listSkus({ page, limit, category_id });
       if (error) throw new Error(error.message);
       return data;
     },
@@ -125,7 +125,7 @@ export function useSearchProducts(options: UseSearchProductsOptions = {}): UseSe
       if (filter) body.filter = filter;
       if (sort) body.sort = sort;
 
-      const { data, error } = await sdk.catalog.searchProducts(body);
+      const { data, error } = await publicSdk.catalog.searchProducts(body);
       if (error) throw new Error(error.message);
       return data;
     },
@@ -152,7 +152,7 @@ export function useSimilarProducts(productId: string): UseSimilarProductsResult 
   const query = useQuery({
     queryKey: ["similarProducts", productId],
     queryFn: async () => {
-      const { data, error } = await sdk.catalog.listSimilarProducts({
+      const { data, error } = await publicSdk.catalog.listSimilarProducts({
         product_id: [productId],
       });
       if (error) throw new Error(error.message);
@@ -173,13 +173,19 @@ interface UseProductDetailResult {
   // getProductDetail returns the full entity; the narrower Product type understated it.
   product: ProductDetail | undefined;
   isLoading: boolean;
+  /** The read failed (not a 404), so the product may well exist: the page asks to try again. */
+  isError: boolean;
 }
 
 export function useProductDetail(slug: string): UseProductDetailResult {
   const query = useQuery({
     queryKey: ["productDetail", slug],
     queryFn: async () => {
-      const { data, error } = await sdk.catalog.getProductDetail({ product_id: slug });
+      const { data, error, response } = await publicSdk.catalog.getProductDetail({
+        product_id: slug,
+      });
+      // A confirmed absence is an answer, not a failure to retry.
+      if (response.status === 404) return null;
       if (error) throw new Error(error.message);
       return data;
     },
@@ -189,6 +195,7 @@ export function useProductDetail(slug: string): UseProductDetailResult {
   return {
     product: query.data?.product,
     isLoading: query.isLoading,
+    isError: query.isError,
   };
 }
 
@@ -203,7 +210,7 @@ export function useCategories(): UseCategoriesResult {
   const query = useQuery({
     queryKey: ["categories"],
     queryFn: async () => {
-      const { data, error } = await sdk.catalog.listCategories();
+      const { data, error } = await publicSdk.catalog.listCategories();
       if (error) throw new Error(error.message);
       return data;
     },

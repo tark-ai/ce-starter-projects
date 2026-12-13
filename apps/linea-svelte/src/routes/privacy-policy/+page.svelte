@@ -1,5 +1,5 @@
 <script lang="ts">
-import { SITE_NAME, SITE_URL } from "$lib/seo";
+import { SITE_NAME, SITE_URL } from "#lib/seo.js";
 
 const title = `Privacy Policy | ${SITE_NAME}`;
 const description = "Learn how LINEA collects, uses, and protects your personal information.";

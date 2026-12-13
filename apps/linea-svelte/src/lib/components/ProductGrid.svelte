@@ -1,8 +1,8 @@
 <script lang="ts">
 import { formatPrice } from "@ce/ui/lib/format";
-import type { Item, Pagination as PaginationType } from "@commercengine/storefront";
-import { routeToHref } from "$lib/linea-routing";
-import { wishlist } from "$lib/wishlist.svelte";
+import type { Item, Pagination as PaginationType, ProductImage } from "@commercengine/storefront";
+import { routeToHref } from "#lib/linea-routing.js";
+import { wishlist } from "#lib/wishlist.svelte.js";
 import PaginationComponent from "./Pagination.svelte";
 
 let {
@@ -17,9 +17,7 @@ let {
   onpagechange: (page: number) => void;
 } = $props();
 
-function resolveImageSrc(
-  image: Item["images"] extends (infer T)[] | undefined ? T : never
-): string | null {
+function resolveImageSrc(image: ProductImage | undefined): string | null {
   if (!image) return null;
   return image.url_standard || image.url_zoom || image.url_thumbnail || image.url_tiny || null;
 }
@@ -50,7 +48,7 @@ const skeletonIds = ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8"];
 		<div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
 			{#each skus as item (item.sku)}
 				{@const href = routeToHref({
-					path: `/product/${item.product_slug}`,
+					path: `/product/${item.product_slug ?? item.product_id}`,
 					search: item.variant_slug ? { variant: item.variant_slug } : undefined
 				})}
 				{@const primaryImage = item.images?.[0]}
@@ -116,9 +114,11 @@ const skeletonIds = ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8"];
 							<h3 class="text-sm font-medium text-foreground">
 								{item.variant_name || item.product_name}
 							</h3>
-							<p class="text-sm font-light text-foreground">
-								{formatPrice(item.pricing.selling_price, item.pricing.currency)}
-							</p>
+							{#if item.pricing}
+								<p class="text-sm font-light text-foreground">
+									{formatPrice(item.pricing.selling_price, item.pricing.currency)}
+								</p>
+							{/if}
 						</div>
 					</div>
 				</a>

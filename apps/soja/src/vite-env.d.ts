@@ -1,5 +1,8 @@
 /// <reference types="vite/client" />
 
+/** Set by vite.config.ts: whether this build is the canonical production site. */
+declare const __SEO_INDEXABLE__: boolean;
+
 declare module "@fontsource-variable/inter";
 
 interface ImportMetaEnv {

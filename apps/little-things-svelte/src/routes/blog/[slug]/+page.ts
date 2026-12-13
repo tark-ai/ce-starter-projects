@@ -1,5 +1,5 @@
 import { error } from "@sveltejs/kit";
-import { ARTICLES, getArticleBySlug, getRelatedArticles } from "$lib/blog-data";
+import { ARTICLES, getArticleBySlug, getRelatedArticles } from "#lib/blog-data.js";
 import type { EntryGenerator, PageLoad } from "./$types";
 
 export const prerender = true;

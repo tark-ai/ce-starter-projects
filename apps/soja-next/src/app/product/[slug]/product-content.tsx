@@ -204,12 +204,15 @@ export function ProductContent({ serverProduct }: ProductContentProps) {
     );
   }
 
+  // Reached only after a failed read: a confirmed absence is the route's 404 page.
   if (!product) {
     return (
       <main className="mx-auto w-full max-w-[var(--container-soja)] px-3 py-32">
-        <h1 className="font-display text-[2rem] tracking-display">Not found</h1>
+        <h1 className="font-display text-[2rem] tracking-display">
+          We couldn't load this formulation
+        </h1>
         <p className="mt-6 max-w-[420px] text-meta leading-relaxed text-muted-foreground">
-          This formulation is no longer available.
+          The catalog didn't respond. Please try again in a moment.
         </p>
       </main>
     );

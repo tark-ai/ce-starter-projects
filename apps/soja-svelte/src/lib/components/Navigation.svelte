@@ -4,10 +4,10 @@ import type { Category } from "@commercengine/storefront";
 import { Heart, Menu, Search, X } from "lucide-svelte";
 import { onMount } from "svelte";
 import { page } from "$app/state";
-import { checkout } from "$lib/checkout.svelte";
-import { routeToHref, type SojaRoute } from "$lib/soja-routing";
-import { cn } from "$lib/utils";
-import { wishlist } from "$lib/wishlist.svelte";
+import { checkout } from "#lib/checkout.svelte.js";
+import { routeToHref, type SojaRoute } from "#lib/soja-routing.js";
+import { cn } from "#lib/utils.js";
+import { wishlist } from "#lib/wishlist.svelte.js";
 import Logo from "./Logo.svelte";
 import WishlistPanel from "./WishlistPanel.svelte";
 

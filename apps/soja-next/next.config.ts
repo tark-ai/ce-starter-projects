@@ -2,6 +2,9 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   transpilePackages: ["@ce/soja-ui", "@ce/soja-shared"],
+  // `next dev` would otherwise write AI-agent instructions and upgrade reminders into AGENTS.md.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   images: {
     deviceSizes: [640, 750, 828, 1080, 1200, 1440, 1920, 2048, 3840],
     remotePatterns: [

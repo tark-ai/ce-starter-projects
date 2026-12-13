@@ -3,10 +3,10 @@ import { formatPrice } from "@ce/ui/lib/format";
 import { images as defaultImages } from "@ce/ui/lib/images";
 import { ArrowRight, X } from "lucide-svelte";
 import { goto } from "$app/navigation";
-import { checkout } from "$lib/checkout.svelte";
-import type { LineaRoute } from "$lib/linea-routing";
-import { routeToHref } from "$lib/linea-routing";
-import { wishlist } from "$lib/wishlist.svelte";
+import { checkout } from "#lib/checkout.svelte.js";
+import type { LineaRoute } from "#lib/linea-routing.js";
+import { routeToHref } from "#lib/linea-routing.js";
+import { wishlist } from "#lib/wishlist.svelte.js";
 
 interface Props {
   categories: Array<{ name: string; slug?: string | null }>;
@@ -470,7 +470,7 @@ function getImageRoute(groupName: string, label: string): LineaRoute {
 					<div class="space-y-4">
 						{#each wishlist.items as item (item.sku)}
 							{@const itemRoute = {
-								path: `/product/${item.product_slug}`,
+								path: `/product/${item.product_slug ?? item.product_id}`,
 								search: item.variant_slug ? { variant: item.variant_slug } : undefined,
 							}}
 							<div class="flex gap-4 group/item">
@@ -501,9 +501,11 @@ function getImageRoute(groupName: string, label: string): LineaRoute {
 										<p class="text-sm font-medium text-foreground truncate">
 											{item.variant_name || item.product_name}
 										</p>
-										<p class="text-sm font-light text-muted-foreground">
-											{formatPrice(item.pricing.selling_price, item.pricing.currency)}
-										</p>
+										{#if item.pricing}
+											<p class="text-sm font-light text-muted-foreground">
+												{formatPrice(item.pricing.selling_price, item.pricing.currency)}
+											</p>
+										{/if}
 									</a>
 									<button
 										type="button"

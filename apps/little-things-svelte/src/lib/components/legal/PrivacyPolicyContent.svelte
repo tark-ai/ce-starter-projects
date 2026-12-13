@@ -1,6 +1,6 @@
 <script lang="ts">
-import ContentSection from "$lib/components/about/ContentSection.svelte";
-import PageHeader from "$lib/components/about/PageHeader.svelte";
+import ContentSection from "#lib/components/about/ContentSection.svelte";
+import PageHeader from "#lib/components/about/PageHeader.svelte";
 </script>
 
 <PageHeader

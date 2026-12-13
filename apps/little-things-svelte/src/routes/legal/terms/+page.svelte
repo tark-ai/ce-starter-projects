@@ -1,6 +1,6 @@
 <script lang="ts">
-import TermsOfServiceContent from "$lib/components/legal/TermsOfServiceContent.svelte";
-import { SITE_NAME, SITE_URL } from "$lib/seo";
+import TermsOfServiceContent from "#lib/components/legal/TermsOfServiceContent.svelte";
+import { SITE_NAME, SITE_URL } from "#lib/seo.js";
 </script>
 
 <svelte:head>

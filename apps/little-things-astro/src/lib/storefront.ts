@@ -1,13 +1,8 @@
-import { Environment } from "@commercengine/storefront";
 import { createAstroServerStorefront } from "@commercengine/storefront/astro/server";
+import { storefrontConfig } from "./storefront-config";
 
-const useStaging = import.meta.env.PUBLIC_CE_ENV === "staging" || !import.meta.env.PUBLIC_CE_ENV;
+/** Server and build only: page frontmatter, the SEO instance and its endpoint. */
+export const serverStorefront = createAstroServerStorefront(storefrontConfig);
 
-export const serverStorefront = createAstroServerStorefront({
-  storeId: import.meta.env.PUBLIC_STORE_ID ?? "",
-  apiKey: import.meta.env.PUBLIC_API_KEY ?? "",
-  environment: useStaging ? Environment.Staging : Environment.Production,
-  tokenStorageOptions: { prefix: "little_" },
-});
-
+/** API-key-backed public reads for prerendering. Never creates or reads a session. */
 export const publicSdk = serverStorefront.publicStorefront();

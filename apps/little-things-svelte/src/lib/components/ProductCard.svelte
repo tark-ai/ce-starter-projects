@@ -1,8 +1,8 @@
 <script lang="ts">
 import { formatPrice } from "@ce/little-things-ui/lib/format";
 import type { Item } from "@commercengine/storefront";
-import { routeToHref } from "$lib/little-things-routing";
-import { wishlist } from "$lib/wishlist.svelte";
+import { routeToHref } from "#lib/little-things-routing.js";
+import { wishlist } from "#lib/wishlist.svelte.js";
 import StorefrontImage from "./StorefrontImage.svelte";
 import WishlistButton from "./WishlistButton.svelte";
 
@@ -12,10 +12,10 @@ interface Props {
 
 let { item }: Props = $props();
 
-const inStock = $derived(item.stock_available || Boolean(item.backorder));
+const inStock = $derived(item.stock_available);
 const href = $derived(
   routeToHref({
-    path: `/product/${item.product_slug}`,
+    path: `/product/${item.product_slug ?? item.product_id}`,
     search: item.variant_slug ? { variant: item.variant_slug } : undefined,
   })
 );
@@ -56,8 +56,10 @@ function handleWishlistClick(e: MouseEvent) {
 		<h3 class="mt-0.5 text-sm font-semibold text-foreground transition-colors group-hover:text-brand">
 			{item.variant_name || item.product_name}
 		</h3>
-		<p class="mt-1 text-sm text-muted-foreground">
-			{formatPrice(item.pricing.selling_price, item.pricing.currency)}
-		</p>
+		{#if item.pricing}
+			<p class="mt-1 text-sm text-muted-foreground">
+				{formatPrice(item.pricing.selling_price, item.pricing.currency)}
+			</p>
+		{/if}
 	</div>
 </a>

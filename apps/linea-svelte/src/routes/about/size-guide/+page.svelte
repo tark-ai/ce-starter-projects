@@ -1,7 +1,7 @@
 <script lang="ts">
-import { SITE_NAME, SITE_URL } from "$lib/seo";
-import ContentSection from "$lib/components/about/ContentSection.svelte";
-import PageHeader from "$lib/components/about/PageHeader.svelte";
+import { SITE_NAME, SITE_URL } from "#lib/seo.js";
+import ContentSection from "#lib/components/about/ContentSection.svelte";
+import PageHeader from "#lib/components/about/PageHeader.svelte";
 
 const title = `Size Guide | ${SITE_NAME}`;
 const description = "Find your perfect fit with LINEA's comprehensive jewelry sizing guide for rings, bracelets, and necklaces.";

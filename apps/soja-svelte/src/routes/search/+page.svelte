@@ -1,10 +1,10 @@
 <script lang="ts">
 import type { Item, Pagination } from "@commercengine/storefront";
 import { afterNavigate } from "$app/navigation";
-import PlpHero from "$lib/components/category/PlpHero.svelte";
-import ProductGrid from "$lib/components/category/ProductGrid.svelte";
-import { SITE_NAME, SITE_URL } from "$lib/seo";
-import { getSdk } from "$lib/storefront";
+import PlpHero from "#lib/components/category/PlpHero.svelte";
+import ProductGrid from "#lib/components/category/ProductGrid.svelte";
+import { SITE_NAME, SITE_URL } from "#lib/seo.js";
+import { getPublicSdk } from "#lib/storefront.js";
 
 const PAGE_SIZE = 12;
 
@@ -34,7 +34,7 @@ $effect(() => {
   let cancelled = false;
   isLoading = true;
 
-  getSdk()
+  getPublicSdk()
     .catalog.searchProducts({ query, page: currentPage, limit: PAGE_SIZE })
     .then(({ data, error }) => {
       if (cancelled) return;

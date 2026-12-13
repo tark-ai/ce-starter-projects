@@ -1,6 +1,6 @@
 <script lang="ts">
 import { Heart } from "lucide-svelte";
-import { cn } from "$lib/utils";
+import { cn } from "#lib/utils.js";
 
 interface Props {
   active: boolean;

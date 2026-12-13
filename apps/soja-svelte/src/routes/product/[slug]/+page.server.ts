@@ -1,8 +1,7 @@
-import { createSvelteKitProductHead } from "@commercengine/seo/sveltekit";
 import { error } from "@sveltejs/kit";
-import { seo } from "$lib/commerce-seo";
-import type { SojaProductDetail } from "$lib/product-meta";
-import { serverStorefront } from "$lib/server/storefront";
+import type { SojaProductDetail } from "#lib/product-meta.js";
+import { productSeoHead } from "#lib/server/seo-head.js";
+import { serverStorefront } from "#lib/server/storefront.js";
 import type { EntryGenerator, PageServerLoad } from "./$types";
 
 // Enumerate every slug so the static build prerenders all product pages, not
@@ -19,15 +18,19 @@ export const entries: EntryGenerator = async () => {
       if (error) {
         // biome-ignore lint/suspicious/noConsole: surface enumeration failures during build
         console.warn("[soja] product slug enumeration failed:", error);
-        break;
+        return slugs;
       }
       for (const product of data?.products ?? []) {
         slugs.push({ slug: product.slug || product.id });
       }
       const nextPage = data?.pagination?.next_page;
-      if (!nextPage || nextPage === page) break;
+      if (!nextPage || nextPage === page) return slugs;
       page = nextPage;
     }
+    // biome-ignore lint/suspicious/noConsole: surface a truncated enumeration during build
+    console.warn(
+      "[soja] product slug enumeration stopped at 200 pages; later products are not prerendered"
+    );
   } catch (error) {
     // biome-ignore lint/suspicious/noConsole: surface enumeration failures during build
     console.warn("[soja] product slug enumeration errored:", error);
@@ -36,7 +39,7 @@ export const entries: EntryGenerator = async () => {
   return slugs;
 };
 
-export const load: PageServerLoad = async ({ params }) => {
+export const load: PageServerLoad = async ({ params, url }) => {
   const sdk = serverStorefront.publicStorefront();
   const [detail, similar] = await Promise.allSettled([
     sdk.catalog.getProductDetail({ product_id: params.slug }),
@@ -72,6 +75,6 @@ export const load: PageServerLoad = async ({ params }) => {
     product,
     similarItems,
     slug: params.slug,
-    seoHead: await createSvelteKitProductHead(seo, product),
+    seoHead: await productSeoHead(product, { path: url.pathname, slug: params.slug }),
   };
 };

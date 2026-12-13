@@ -2,7 +2,7 @@
 import type { SojaProductDetail } from "@ce/soja-shared/lib/product-meta";
 import ProductContent from "../../components/views/ProductContent";
 import { breadcrumbJsonLd } from "@commercengine/seo";
-import { createAstroProductHead } from "@commercengine/seo/astro";
+import { serializeJsonLd } from "@commercengine/seo/astro";
 import Layout from "../../layouts/Layout.astro";
 import { seo, site } from "../../lib/seo";
 import { SITE_NAME } from "../../lib/constants";
@@ -54,25 +54,30 @@ const description =
   `${productName} from ${SITE_NAME} — hand-crafted bioformulations from Copenhagen.`;
 const productImage = product?.images?.[0]?.url_zoom || product?.images?.[0]?.url_standard || "";
 
-const seoHead = product ? await createAstroProductHead(seo, product) : undefined;
+// Head, Product/ProductGroup JSON-LD and the breadcrumb all come from one resolved context.
+const page = product
+  ? await seo.productPage(product, { path: `/product/${slug}`, slug })
+  : undefined;
 
-const breadcrumbCategory = product?.categories?.[0];
-const [productUrl, categoryUrl] = product
-  ? await Promise.all([
-      seo.productUrl(product),
-      breadcrumbCategory ? seo.categoryUrl(breadcrumbCategory) : Promise.resolve(null),
-    ])
-  : [null, null];
-// `productHead` emits the product schema only; the breadcrumb stays the page's job. Resolve every
-// entity through the same route contract so custom bases or CMS-owned URLs cannot diverge.
-const breadcrumb = breadcrumbJsonLd([
-  { name: "Home", url: site.url },
-  ...(breadcrumbCategory?.name && categoryUrl
-    ? [{ name: breadcrumbCategory.name, url: categoryUrl }]
-    : []),
-  { name: productName, url: productUrl ?? site.url },
-]);
-
+let seoHead = page?.head();
+if (product && page && seoHead) {
+  // The head carries the product schema only; the breadcrumb stays the page's job. Every entity
+  // resolves through the same route contract, so custom bases or CMS-owned URLs cannot diverge.
+  const category = product.categories?.[0];
+  const categoryUrl = category ? await seo.categoryUrl(category) : null;
+  const breadcrumb = breadcrumbJsonLd([
+    { name: "Home", url: site.url },
+    ...(category?.name && categoryUrl ? [{ name: category.name, url: categoryUrl }] : []),
+    { name: product.name, url: page.context.canonicalUrl },
+  ]);
+  seoHead = {
+    ...seoHead,
+    scripts: [
+      ...seoHead.scripts,
+      { type: "application/ld+json", content: serializeJsonLd(breadcrumb) },
+    ],
+  };
+}
 ---
 
 <Layout
@@ -83,11 +88,5 @@ const breadcrumb = breadcrumbJsonLd([
   ogType="product"
   noindex={!product}
 >
-  <script
-    is:inline
-    slot="head"
-    type="application/ld+json"
-    set:html={JSON.stringify(breadcrumb)}
-  />
   <ProductContent client:load slug={slug!} serverProduct={product} />
 </Layout>

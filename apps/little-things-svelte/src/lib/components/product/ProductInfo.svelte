@@ -2,9 +2,9 @@
 import { formatPrice } from "@ce/little-things-ui/lib/format";
 import type { Product, VariantOption } from "@commercengine/storefront";
 import { Heart } from "lucide-svelte";
-import { checkout } from "$lib/checkout.svelte";
-import { getOptionSelectionValue, getVariantOption } from "$lib/variants";
-import { wishlist } from "$lib/wishlist.svelte";
+import { checkout } from "#lib/checkout.svelte.js";
+import { getDisplayPricing, getOptionSelectionValue, getVariantOption } from "#lib/variants.js";
+import { wishlist } from "#lib/wishlist.svelte.js";
 
 interface Props {
   product: Product;
@@ -23,10 +23,7 @@ const selectedVariant = $derived(
   product.has_variant ? product.variants.find((v) => v.id === selectedVariantId) : null
 );
 
-const displayPrice = $derived(
-  selectedVariant?.pricing?.selling_price ?? product.pricing.selling_price
-);
-const displayCurrency = $derived(selectedVariant?.pricing?.currency ?? product.pricing.currency);
+const displayPricing = $derived(getDisplayPricing(product, selectedVariant));
 
 const wishlisted = $derived(wishlist.isInWishlist(product.id, selectedVariantId));
 
@@ -37,9 +34,9 @@ const hasCompleteVariantSelection = $derived(
 const isPurchasable = $derived(
   product.has_variant
     ? selectedVariant
-      ? selectedVariant.stock_available || Boolean(selectedVariant.backorder)
+      ? selectedVariant.stock_available
       : false
-    : product.stock_available || Boolean(product.backorder)
+    : product.stock_available
 );
 
 const canAddToCart = $derived(hasCompleteVariantSelection && isPurchasable && !adding);
@@ -95,7 +92,7 @@ function getVariantOptionValues(
 }
 
 function isVariantPurchasable(variant: Product["variants"][number]): boolean {
-  return variant.stock_available || Boolean(variant.backorder);
+  return variant.stock_available;
 }
 
 const optionGroups: OptionGroup[] = $derived.by(() => {
@@ -147,9 +144,11 @@ async function handleAddToCart() {
 		<h1 class="font-display text-4xl italic leading-tight text-foreground md:text-5xl">
 			{product.name}
 		</h1>
-		<p class="shrink-0 font-display text-3xl italic text-brand md:text-4xl">
-			{formatPrice(displayPrice, displayCurrency)}
-		</p>
+		{#if displayPricing}
+			<p class="shrink-0 font-display text-3xl italic text-brand md:text-4xl">
+				{formatPrice(displayPricing.selling_price, displayPricing.currency)}
+			</p>
+		{/if}
 	</div>
 
 	{#if description}

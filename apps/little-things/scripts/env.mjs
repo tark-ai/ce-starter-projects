@@ -87,3 +87,16 @@ export function requireCredentials(env, mode = "production", tag = "commerce") {
       `${envFilesFor(mode).join(", ")}, or in the deployment's environment variables.`
   );
 }
+
+/**
+ * Fails the build on a VITE_CE_ENV other than "staging" or "production".
+ *
+ * The app throws on the same typo, but only once a browser loads it; checked
+ * here, the build stops before a bundle that cannot start is deployed, and the
+ * SEO script never reads the wrong environment. Unset means staging.
+ */
+export function requireKnownEnvironment(env, tag = "commerce") {
+  const value = env.VITE_CE_ENV;
+  if (!value || value === "staging" || value === "production") return;
+  throw new Error(`[${tag}] VITE_CE_ENV must be "staging" or "production", got "${value}"`);
+}

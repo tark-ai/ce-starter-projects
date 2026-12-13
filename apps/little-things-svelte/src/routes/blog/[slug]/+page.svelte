@@ -1,6 +1,6 @@
 <script lang="ts">
-import ArticlePost from "$lib/components/blog/ArticlePost.svelte";
-import { SITE_NAME, SITE_URL } from "$lib/seo";
+import ArticlePost from "#lib/components/blog/ArticlePost.svelte";
+import { SITE_NAME, SITE_URL } from "#lib/seo.js";
 
 let { data } = $props();
 

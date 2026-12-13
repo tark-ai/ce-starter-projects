@@ -1,8 +1,8 @@
 <script lang="ts">
-import { SITE_NAME, SITE_URL } from "$lib/seo";
-import ContentSection from "$lib/components/about/ContentSection.svelte";
-import PageHeader from "$lib/components/about/PageHeader.svelte";
-import StoreMap from "$lib/components/about/StoreMap.svelte";
+import { SITE_NAME, SITE_URL } from "#lib/seo.js";
+import ContentSection from "#lib/components/about/ContentSection.svelte";
+import PageHeader from "#lib/components/about/PageHeader.svelte";
+import StoreMap from "#lib/components/about/StoreMap.svelte";
 
 const title = `Store Locator | ${SITE_NAME}`;
 const description = "Find a LINEA jewelry store near you. Visit our boutiques for a personalized shopping experience.";

@@ -1,23 +1,22 @@
 import { storefront } from "@/lib/storefront";
 
-let sessionBootstrapPromise: Promise<void> | null = null;
-
 /**
- * Bootstraps the anonymous/session cookie once on the client.
- * Components that need session-bound server functions can await this
- * to avoid racing the initial auth setup on first render.
+ * Establishes the browser session before a session-bound server function reads its cookie.
+ *
+ * Not memoized: `storefront.bootstrap()` dedupes concurrent calls and runs again once settled,
+ * so it is cheap with a live session and starts a new anonymous one after storefront-sdk has
+ * ended the old one. A bootstrap that refreshes an expired session the API then refuses fails
+ * with the tokens cleared; the retry is the new anonymous session.
  */
-export function ensureClientSessionBootstrapped() {
-  if (typeof window === "undefined") {
-    return Promise.resolve();
-  }
+export async function ensureClientSessionBootstrapped(): Promise<void> {
+  if (typeof window === "undefined") return;
 
-  if (!sessionBootstrapPromise) {
-    sessionBootstrapPromise = storefront.bootstrap().catch((error) => {
-      sessionBootstrapPromise = null;
-      throw error;
-    });
+  try {
+    await storefront.bootstrap();
+  } catch (error) {
+    // Tokens still stored: a transient failure (offline, 5xx), not an ended session.
+    const { session } = storefront.clientStorefront();
+    if ((await session.peekAccessToken()) || (await session.peekRefreshToken())) throw error;
+    await storefront.bootstrap();
   }
-
-  return sessionBootstrapPromise;
 }

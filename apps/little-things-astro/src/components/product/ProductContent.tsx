@@ -198,11 +198,12 @@ function ProductContentInner({ serverProduct }: ProductContentProps) {
     );
   }
 
+  // Reached only after a failed read: every prerendered slug came from the catalog.
   if (!product) {
     return (
       <main className="mx-auto max-w-[1400px] px-6 pt-6 lg:px-20 text-center py-24">
         <p className="text-sm font-light text-muted-foreground">
-          Product not found. It may have sold out or wandered off.
+          This product couldn't be loaded right now. Please try again in a moment.
         </p>
       </main>
     );

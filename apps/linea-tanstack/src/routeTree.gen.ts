@@ -9,21 +9,21 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as TermsOfServiceRouteImport } from './routes/terms-of-service'
-import { Route as PrivacyPolicyRouteImport } from './routes/privacy-policy'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as SearchIndexRouteImport } from './routes/search/index'
-import { Route as ProductSlugRouteImport } from './routes/product/$slug'
-import { Route as CategoryCategoryRouteImport } from './routes/category/$category'
-import { Route as AboutSustainabilityRouteImport } from './routes/about/sustainability'
-import { Route as AboutStoreLocatorRouteImport } from './routes/about/store-locator'
-import { Route as AboutSizeGuideRouteImport } from './routes/about/size-guide'
-import { Route as AboutOurStoryRouteImport } from './routes/about/our-story'
+import { Route as PrivacyPolicyRouteImport } from './routes/privacy-policy'
+import { Route as TermsOfServiceRouteImport } from './routes/terms-of-service'
 import { Route as AboutCustomerCareRouteImport } from './routes/about/customer-care'
+import { Route as AboutOurStoryRouteImport } from './routes/about/our-story'
+import { Route as AboutSizeGuideRouteImport } from './routes/about/size-guide'
+import { Route as AboutStoreLocatorRouteImport } from './routes/about/store-locator'
+import { Route as AboutSustainabilityRouteImport } from './routes/about/sustainability'
+import { Route as CategoryCategoryRouteImport } from './routes/category/$category'
+import { Route as ProductSlugRouteImport } from './routes/product/$slug'
+import { Route as SearchIndexRouteImport } from './routes/search/index'
 
-const TermsOfServiceRoute = TermsOfServiceRouteImport.update({
-  id: '/terms-of-service',
-  path: '/terms-of-service',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyPolicyRoute = PrivacyPolicyRouteImport.update({
@@ -31,39 +31,14 @@ const PrivacyPolicyRoute = PrivacyPolicyRouteImport.update({
   path: '/privacy-policy',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const TermsOfServiceRoute = TermsOfServiceRouteImport.update({
+  id: '/terms-of-service',
+  path: '/terms-of-service',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SearchIndexRoute = SearchIndexRouteImport.update({
-  id: '/search/',
-  path: '/search/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ProductSlugRoute = ProductSlugRouteImport.update({
-  id: '/product/$slug',
-  path: '/product/$slug',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CategoryCategoryRoute = CategoryCategoryRouteImport.update({
-  id: '/category/$category',
-  path: '/category/$category',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AboutSustainabilityRoute = AboutSustainabilityRouteImport.update({
-  id: '/about/sustainability',
-  path: '/about/sustainability',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AboutStoreLocatorRoute = AboutStoreLocatorRouteImport.update({
-  id: '/about/store-locator',
-  path: '/about/store-locator',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AboutSizeGuideRoute = AboutSizeGuideRouteImport.update({
-  id: '/about/size-guide',
-  path: '/about/size-guide',
+const AboutCustomerCareRoute = AboutCustomerCareRouteImport.update({
+  id: '/about/customer-care',
+  path: '/about/customer-care',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AboutOurStoryRoute = AboutOurStoryRouteImport.update({
@@ -71,9 +46,34 @@ const AboutOurStoryRoute = AboutOurStoryRouteImport.update({
   path: '/about/our-story',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AboutCustomerCareRoute = AboutCustomerCareRouteImport.update({
-  id: '/about/customer-care',
-  path: '/about/customer-care',
+const AboutSizeGuideRoute = AboutSizeGuideRouteImport.update({
+  id: '/about/size-guide',
+  path: '/about/size-guide',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AboutStoreLocatorRoute = AboutStoreLocatorRouteImport.update({
+  id: '/about/store-locator',
+  path: '/about/store-locator',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AboutSustainabilityRoute = AboutSustainabilityRouteImport.update({
+  id: '/about/sustainability',
+  path: '/about/sustainability',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CategoryCategoryRoute = CategoryCategoryRouteImport.update({
+  id: '/category/$category',
+  path: '/category/$category',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProductSlugRoute = ProductSlugRouteImport.update({
+  id: '/product/$slug',
+  path: '/product/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SearchIndexRoute = SearchIndexRouteImport.update({
+  id: '/search/',
+  path: '/search/',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -175,11 +175,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/terms-of-service': {
-      id: '/terms-of-service'
-      path: '/terms-of-service'
-      fullPath: '/terms-of-service'
-      preLoaderRoute: typeof TermsOfServiceRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy-policy': {
@@ -189,53 +189,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PrivacyPolicyRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/terms-of-service': {
+      id: '/terms-of-service'
+      path: '/terms-of-service'
+      fullPath: '/terms-of-service'
+      preLoaderRoute: typeof TermsOfServiceRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/search/': {
-      id: '/search/'
-      path: '/search'
-      fullPath: '/search/'
-      preLoaderRoute: typeof SearchIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/product/$slug': {
-      id: '/product/$slug'
-      path: '/product/$slug'
-      fullPath: '/product/$slug'
-      preLoaderRoute: typeof ProductSlugRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/category/$category': {
-      id: '/category/$category'
-      path: '/category/$category'
-      fullPath: '/category/$category'
-      preLoaderRoute: typeof CategoryCategoryRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/about/sustainability': {
-      id: '/about/sustainability'
-      path: '/about/sustainability'
-      fullPath: '/about/sustainability'
-      preLoaderRoute: typeof AboutSustainabilityRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/about/store-locator': {
-      id: '/about/store-locator'
-      path: '/about/store-locator'
-      fullPath: '/about/store-locator'
-      preLoaderRoute: typeof AboutStoreLocatorRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/about/size-guide': {
-      id: '/about/size-guide'
-      path: '/about/size-guide'
-      fullPath: '/about/size-guide'
-      preLoaderRoute: typeof AboutSizeGuideRouteImport
+    '/about/customer-care': {
+      id: '/about/customer-care'
+      path: '/about/customer-care'
+      fullPath: '/about/customer-care'
+      preLoaderRoute: typeof AboutCustomerCareRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/about/our-story': {
@@ -245,11 +210,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AboutOurStoryRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/about/customer-care': {
-      id: '/about/customer-care'
-      path: '/about/customer-care'
-      fullPath: '/about/customer-care'
-      preLoaderRoute: typeof AboutCustomerCareRouteImport
+    '/about/size-guide': {
+      id: '/about/size-guide'
+      path: '/about/size-guide'
+      fullPath: '/about/size-guide'
+      preLoaderRoute: typeof AboutSizeGuideRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/about/store-locator': {
+      id: '/about/store-locator'
+      path: '/about/store-locator'
+      fullPath: '/about/store-locator'
+      preLoaderRoute: typeof AboutStoreLocatorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/about/sustainability': {
+      id: '/about/sustainability'
+      path: '/about/sustainability'
+      fullPath: '/about/sustainability'
+      preLoaderRoute: typeof AboutSustainabilityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/category/$category': {
+      id: '/category/$category'
+      path: '/category/$category'
+      fullPath: '/category/$category'
+      preLoaderRoute: typeof CategoryCategoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/product/$slug': {
+      id: '/product/$slug'
+      path: '/product/$slug'
+      fullPath: '/product/$slug'
+      preLoaderRoute: typeof ProductSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/search/': {
+      id: '/search/'
+      path: '/search'
+      fullPath: '/search/'
+      preLoaderRoute: typeof SearchIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
   }

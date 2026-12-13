@@ -5,64 +5,31 @@ import {
   hasAllOptionsSelected,
   optionQueryParamKey,
 } from "@ce/little-things-shared/lib/variants";
-import { serializeJsonLd } from "@commercengine/seo";
-import { createTanStackStartProductHead } from "@commercengine/seo/tanstack-start";
-import type { ProductDetail } from "@commercengine/storefront";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, notFound, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo } from "react";
 import DetailTabs from "@/components/product/DetailTabs";
 import ProductImageGallery from "@/components/product/ProductImageGallery";
 import ProductInfo from "@/components/product/ProductInfo";
 import RelatedProducts from "@/components/product/RelatedProducts";
-import { seo } from "@/lib/seo";
-import { storefront } from "@/lib/storefront";
-
-/**
- * `productHead` emits the product schema only, so the breadcrumb is the page's job. URLs come
- * from the route resolvers rather than string concatenation, so a custom `productBase` /
- * `categoryBase` stays correct here.
- */
-async function productHeadWithBreadcrumb(product: ProductDetail) {
-  const category = product.categories?.[0];
-  const home = seo.config.site.url;
-  const [head, productUrl, categoryUrl] = await Promise.all([
-    createTanStackStartProductHead(seo, product),
-    seo.productUrl(product),
-    category ? seo.categoryUrl(category) : Promise.resolve(null),
-  ]);
-
-  const breadcrumb = seo.breadcrumbJsonLd([
-    { name: "Home", url: home },
-    ...(category && categoryUrl ? [{ name: category.name, url: categoryUrl }] : []),
-    { name: product.name, url: productUrl ?? home },
-  ]);
-
-  return {
-    ...head,
-    scripts: [
-      ...head.scripts,
-      { type: "application/ld+json", children: serializeJsonLd(breadcrumb) },
-    ],
-  };
-}
+import { fetchProductPage } from "@/lib/server-fns/pages";
 
 export const Route = createFileRoute("/product/$slug")({
   validateSearch: (search: Record<string, unknown>) => search as Record<string, string>,
+  // Head data is built on the server with the product (see `fetchProductPage`).
   loader: async ({ params }) => {
+    let page: Awaited<ReturnType<typeof fetchProductPage>>;
     try {
-      const sdk = storefront.publicStorefront();
-      const { data } = await sdk.catalog.getProductDetail({ product_id: params.slug });
-      const product = data?.product ?? null;
-      // `head` is synchronous, so head data is built here and returned through loaderData.
-      return {
-        product,
-        seoHead: product ? await productHeadWithBreadcrumb(product) : undefined,
-      };
+      page = await fetchProductPage({ data: params.slug });
     } catch {
+      // A transient catalog failure: the page's own fallback, kept out of the index.
       return { product: null, seoHead: undefined };
     }
+    // A confirmed absence is a real 404, not a 200 a crawler would index.
+    if (!page) throw notFound();
+    return page;
   },
-  head: ({ loaderData }) => loaderData?.seoHead ?? {},
+  head: ({ loaderData }) =>
+    loaderData?.seoHead ?? { meta: [{ name: "robots", content: "noindex, nofollow" }] },
   component: ProductDetailPage,
 });
 
@@ -230,7 +197,7 @@ function ProductDetailPage() {
     return (
       <main className="mx-auto max-w-[1400px] px-6 pt-6 lg:px-20 text-center py-24">
         <p className="text-sm font-light text-muted-foreground">
-          Product not found. It may have sold out or wandered off.
+          This product couldn't be loaded right now. Please try again in a moment.
         </p>
       </main>
     );

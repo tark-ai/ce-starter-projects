@@ -14,7 +14,7 @@ import {
   BreadcrumbSeparator,
 } from "@ce/ui/components/ui/breadcrumb";
 import { useCallback, useEffect, useMemo } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 import ProductCarousel from "../components/content/ProductCarousel";
 import Footer from "../components/footer/Footer";
 import Header from "../components/header/Header";
@@ -28,8 +28,9 @@ import { useCommerceSeoHead } from "../lib/seo";
 const ProductDetail = () => {
   const { slug } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { product, isLoading } = useProductDetail(slug || "");
-  const seoHead = useCommerceSeoHead(product, "product");
+  const { product, isLoading, isError } = useProductDetail(slug || "");
+  const { pathname } = useLocation();
+  const seoHead = useCommerceSeoHead(product, "product", { path: pathname, slug });
 
   const optionKeys = useMemo(() => {
     if (!product?.has_variant || !product.variant_options) return [];
@@ -61,7 +62,6 @@ const ProductDetail = () => {
   const selectedVariant = useMemo(() => {
     if (!product?.has_variant) return null;
     if (optionKeys.length === 0) {
-      // Type assertion needed: app and shared package resolve different @commercengine/storefront-sdk versions
       return variantFromUrl ?? getDefaultVariant(product);
     }
     return findVariantBySelection(product.variants, optionKeys, selectedOptions);
@@ -195,7 +195,11 @@ const ProductDetail = () => {
       <div className="min-h-screen bg-background">
         <Header />
         <main className="pt-6 px-6 text-center py-24">
-          <p className="text-sm font-light text-muted-foreground">Product not found.</p>
+          <p className="text-sm font-light text-muted-foreground">
+            {isError
+              ? "This piece couldn't be loaded right now. Please try again in a moment."
+              : "Product not found."}
+          </p>
         </main>
         <Footer />
       </div>

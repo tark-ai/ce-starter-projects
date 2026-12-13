@@ -1,6 +1,6 @@
 <script lang="ts">
-import TermsContent from "$lib/components/legal/TermsContent.svelte";
-import { SITE_NAME, SITE_URL } from "$lib/seo";
+import TermsContent from "#lib/components/legal/TermsContent.svelte";
+import { SITE_NAME, SITE_URL } from "#lib/seo.js";
 
 const TITLE = `Terms of Service | ${SITE_NAME}`;
 const DESCRIPTION = `The terms that govern your use of the ${SITE_NAME} website and the purchase of our products.`;

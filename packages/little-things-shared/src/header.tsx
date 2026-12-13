@@ -1,6 +1,6 @@
 import { Button } from "@ce/little-things-ui/components/ui/button";
 import { formatPrice } from "@ce/little-things-ui/lib/format";
-import type { Item } from "@commercengine/storefront";
+import type { WishlistItem } from "@commercengine/storefront";
 import { Heart, Menu, Search, ShoppingBag, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { LittleThingsLinkComponent, LittleThingsRoute } from "./lib/routing";
@@ -23,7 +23,7 @@ export interface NavigationImages {
 interface NavigationProps {
   LinkComponent: LittleThingsLinkComponent;
   categories: NavigationCategory[];
-  wishlistItems: Item[];
+  wishlistItems: WishlistItem[];
   wishlistCount: number;
   removeFromWishlist: (productId: string, variantId?: string | null) => void;
   registerOnAdd: (listener: () => void) => () => void;
@@ -250,7 +250,7 @@ export function Navigation({
                     <div key={item.sku} className="flex gap-4">
                       <LinkComponent
                         route={{
-                          path: `/product/${item.product_slug}`,
+                          path: `/product/${item.product_slug ?? item.product_id}`,
                           search: item.variant_slug ? { variant: item.variant_slug } : undefined,
                         }}
                         onClick={() => setOffCanvasType(null)}
@@ -269,7 +269,7 @@ export function Navigation({
                       <div className="min-w-0 flex-1">
                         <LinkComponent
                           route={{
-                            path: `/product/${item.product_slug}`,
+                            path: `/product/${item.product_slug ?? item.product_id}`,
                             search: item.variant_slug ? { variant: item.variant_slug } : undefined,
                           }}
                           onClick={() => setOffCanvasType(null)}
@@ -279,7 +279,8 @@ export function Navigation({
                             {item.variant_name || item.product_name}
                           </p>
                           <p className="text-sm text-muted-foreground">
-                            {formatPrice(item.pricing.selling_price, item.pricing.currency)}
+                            {item.pricing &&
+                              formatPrice(item.pricing.selling_price, item.pricing.currency)}
                           </p>
                         </LinkComponent>
                         <button

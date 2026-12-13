@@ -1,11 +1,11 @@
 <script lang="ts">
 import { formatPrice } from "@ce/soja-ui/lib/format";
 import type { Variant, VariantOption } from "@commercengine/storefront";
-import { checkout } from "$lib/checkout.svelte";
-import { getProductTags, type SojaProductDetail, splitDescription } from "$lib/product-meta";
-import { cn } from "$lib/utils";
-import { getOptionSelectionValue, getVariantOption } from "$lib/variants";
-import { wishlist } from "$lib/wishlist.svelte";
+import { checkout } from "#lib/checkout.svelte.js";
+import { getProductTags, type SojaProductDetail, splitDescription } from "#lib/product-meta.js";
+import { cn } from "#lib/utils.js";
+import { getDisplayPricing, getOptionSelectionValue, getVariantOption } from "#lib/variants.js";
+import { wishlist } from "#lib/wishlist.svelte.js";
 import WishlistButton from "../WishlistButton.svelte";
 import QuantityStepper from "./QuantityStepper.svelte";
 
@@ -29,11 +29,6 @@ let {
 
 let adding = $state(false);
 let quantity = $state(1);
-
-/** Backorder counts as purchasable: it sells now and ships when restocked. */
-function isPurchasableStock(entity: { stock_available: boolean; backorder?: boolean }): boolean {
-  return entity.stock_available || Boolean(entity.backorder);
-}
 
 function isColorValue(value: unknown): value is { name: string; hexcode: string } {
   if (typeof value !== "object" || value === null) return false;
@@ -90,25 +85,20 @@ const optionGroups = $derived.by(() => {
       isPurchasable: variants.some(
         (variant) =>
           matches(variant, { ...baseSelection, [option.key]: value.selectionValue }) &&
-          isPurchasableStock(variant)
+          variant.stock_available
       ),
     })),
   }));
 });
 
-const price = $derived(selectedVariant?.pricing?.selling_price ?? product.pricing.selling_price);
-const currency = $derived(selectedVariant?.pricing?.currency ?? product.pricing.currency);
-const compareAt = $derived(selectedVariant?.pricing?.listing_price ?? product.pricing.listing_price);
-const onSale = $derived(typeof compareAt === "number" && compareAt > price);
+const pricing = $derived(getDisplayPricing(product, selectedVariant));
+const onSale = $derived(pricing !== null && pricing.listing_price > pricing.selling_price);
 
 const stockSource = $derived(product.has_variant ? selectedVariant : product);
 const hasCompleteSelection = $derived(
   !product.has_variant || (allOptionsSelected && Boolean(selectedVariant))
 );
-const inStock = $derived(stockSource ? isPurchasableStock(stockSource) : false);
-const isBackorder = $derived(
-  Boolean(stockSource && !stockSource.stock_available && stockSource.backorder)
-);
+const inStock = $derived(stockSource?.stock_available ?? false);
 const canAddToCart = $derived(hasCompleteSelection && inStock && !adding);
 
 const tagline = $derived(
@@ -159,14 +149,18 @@ function addToCart() {
 			</p>
 		{/if}
 
-		<div class="flex items-baseline gap-3">
-			<p class="font-display text-title tracking-display">{formatPrice(price, currency)}</p>
-			{#if onSale}
-				<p class="text-meta text-muted-foreground line-through">
-					{formatPrice(compareAt, currency)}
+		{#if pricing}
+			<div class="flex items-baseline gap-3">
+				<p class="font-display text-title tracking-display">
+					{formatPrice(pricing.selling_price, pricing.currency)}
 				</p>
-			{/if}
-		</div>
+				{#if onSale}
+					<p class="text-meta text-muted-foreground line-through">
+						{formatPrice(pricing.listing_price, pricing.currency)}
+					</p>
+				{/if}
+			</div>
+		{/if}
 	</div>
 
 	{#if tags.length > 0}
@@ -216,7 +210,7 @@ function addToCart() {
 		{#if hasCompleteSelection || sku}
 			<p class="flex flex-wrap gap-x-3 text-meta text-muted-foreground">
 				{#if hasCompleteSelection}
-					<span>{inStock ? (isBackorder ? "Made to order" : "In stock") : "Out of stock"}</span>
+					<span>{inStock ? "In stock" : "Out of stock"}</span>
 				{/if}
 				{#if sku}
 					<span>SKU {sku}</span>

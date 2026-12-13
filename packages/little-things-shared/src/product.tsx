@@ -68,7 +68,7 @@ type OptionGroup = {
 };
 
 const isVariantPurchasable = (variant: Product["variants"][number]): boolean => {
-  return variant.stock_available || Boolean(variant.backorder);
+  return variant.stock_available;
 };
 
 const isColorVariantOptionValue = (value: unknown): value is { name: string; hexcode: string } => {
@@ -155,8 +155,13 @@ export function ProductInfo({
     }));
   }, [product, selectedOptions]);
 
-  const displayPrice = selectedVariant?.pricing?.selling_price ?? product.pricing.selling_price;
-  const displayCurrency = selectedVariant?.pricing?.currency ?? product.pricing.currency;
+  // A product with variants has no pricing of its own: show the selected variant's price, then the
+  // product's, then the default variant's. With none, no price is shown.
+  const displayPricing =
+    selectedVariant?.pricing ??
+    product.pricing ??
+    product.variants.find((variant) => variant.is_default)?.pricing ??
+    null;
 
   const hasCompleteVariantSelection =
     !product.has_variant || (allOptionsSelected && !!selectedVariant);
@@ -164,7 +169,7 @@ export function ProductInfo({
     ? selectedVariant
       ? isVariantPurchasable(selectedVariant)
       : false
-    : product.stock_available || Boolean(product.backorder);
+    : product.stock_available;
   const canAddToCart = hasCompleteVariantSelection && isPurchasable && !adding;
 
   // Tag row (e.g. "Desktop  Accessories  Season") — categories + tags, deduped.
@@ -195,7 +200,7 @@ export function ProductInfo({
           {product.name}
         </h1>
         <p className="shrink-0 font-display text-3xl italic text-brand md:text-4xl">
-          {formatPrice(displayPrice, displayCurrency)}
+          {displayPricing && formatPrice(displayPricing.selling_price, displayPricing.currency)}
         </p>
       </div>
 

@@ -1,9 +1,7 @@
-import { serializeJsonLd } from "@commercengine/seo";
-import { createSvelteKitProductHead } from "@commercengine/seo/sveltekit";
 import type { Item, ProductDetail } from "@commercengine/storefront";
 import { error } from "@sveltejs/kit";
-import { seo } from "$lib/commerce-seo";
-import { serverStorefront } from "$lib/server/storefront";
+import { productSeoHead } from "#lib/server/seo-head.js";
+import { serverStorefront } from "#lib/server/storefront.js";
 import type { EntryGenerator, PageServerLoad } from "./$types";
 
 // Enumerate every product slug so the static build prerenders all product
@@ -22,15 +20,19 @@ export const entries: EntryGenerator = async () => {
         // a visible build-log signal (but keep the build green: no throw).
         // biome-ignore lint/suspicious/noConsole: surface catalog enumeration failures during build
         console.warn("[little-things] product slug enumeration failed:", error);
-        break;
+        return slugs;
       }
       for (const product of data?.products ?? []) {
         slugs.push({ slug: product.slug || product.id });
       }
       const nextPage = data?.pagination?.next_page;
-      if (!nextPage || nextPage === page) break;
+      if (!nextPage || nextPage === page) return slugs;
       page = nextPage;
     }
+    // biome-ignore lint/suspicious/noConsole: surface a truncated enumeration during build
+    console.warn(
+      "[little-things] product slug enumeration stopped at 200 pages; later products are not prerendered"
+    );
   } catch (err) {
     // Build stays green without live catalog access, but surface the failure so
     // a catalog outage during the build is visible in the log.
@@ -40,29 +42,7 @@ export const entries: EntryGenerator = async () => {
   return slugs;
 };
 
-/**
- * `productHead` emits the product schema only, so the breadcrumb is the page's job. URLs come
- * from the route resolvers rather than string concatenation, so a custom `productBase` /
- * `categoryBase` stays correct here.
- */
-async function productBreadcrumb(product: ProductDetail) {
-  const category = product.categories?.[0];
-  const home = seo.config.site.url;
-  const [productUrl, categoryUrl] = await Promise.all([
-    seo.productUrl(product),
-    category ? seo.categoryUrl(category) : Promise.resolve(null),
-  ]);
-
-  return serializeJsonLd(
-    seo.breadcrumbJsonLd([
-      { name: "Home", url: home },
-      ...(category && categoryUrl ? [{ name: category.name, url: categoryUrl }] : []),
-      { name: product.name, url: productUrl ?? home },
-    ])
-  );
-}
-
-export const load: PageServerLoad = async ({ params }) => {
+export const load: PageServerLoad = async ({ params, url }) => {
   let product: ProductDetail | null = null;
   let similarItems: Item[] = [];
 
@@ -100,10 +80,9 @@ export const load: PageServerLoad = async ({ params }) => {
     throw error(404, "Product not found");
   }
 
-  const [seoHead, breadcrumb] = await Promise.all([
-    createSvelteKitProductHead(seo, product),
-    productBreadcrumb(product),
-  ]);
-
-  return { product, similarItems, seoHead, breadcrumb };
+  return {
+    product,
+    similarItems,
+    seoHead: await productSeoHead(product, { path: url.pathname, slug: params.slug }),
+  };
 };

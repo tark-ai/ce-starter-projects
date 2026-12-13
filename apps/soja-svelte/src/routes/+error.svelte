@@ -1,6 +1,6 @@
 <script lang="ts">
 import { page } from "$app/state";
-import { SITE_NAME } from "$lib/seo";
+import { SITE_NAME } from "#lib/seo.js";
 </script>
 
 <svelte:head>

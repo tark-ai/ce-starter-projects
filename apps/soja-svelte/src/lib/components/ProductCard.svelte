@@ -1,9 +1,9 @@
 <script lang="ts">
 import { formatPrice } from "@ce/soja-ui/lib/format";
 import type { Item } from "@commercengine/storefront";
-import { routeToHref } from "$lib/soja-routing";
-import { cn } from "$lib/utils";
-import { wishlist } from "$lib/wishlist.svelte";
+import { routeToHref } from "#lib/soja-routing.js";
+import { cn } from "#lib/utils.js";
+import { wishlist } from "#lib/wishlist.svelte.js";
 import StorefrontImage from "./StorefrontImage.svelte";
 import WishlistButton from "./WishlistButton.svelte";
 
@@ -22,7 +22,7 @@ const primary = $derived(item.images?.[0]);
 const secondary = $derived(item.images?.[1]);
 const href = $derived(
   routeToHref({
-    path: `/product/${item.product_slug}`,
+    path: `/product/${item.product_slug ?? item.product_id}`,
     search: item.variant_slug ? { variant: item.variant_slug } : undefined,
   })
 );
@@ -57,14 +57,16 @@ const href = $derived(
 		{#if showMeta}
 			<div class={cn("mt-4 flex flex-col gap-1", tone === "onPhoto" && "text-white")}>
 				<h3 class="font-display text-body font-light tracking-display">{name}</h3>
-				<p
-					class={cn(
-						"text-meta",
-						tone === "onPhoto" ? "text-white/70" : "text-muted-foreground"
-					)}
-				>
-					{formatPrice(item.pricing.selling_price, item.pricing.currency)}
-				</p>
+				{#if item.pricing}
+					<p
+						class={cn(
+							"text-meta",
+							tone === "onPhoto" ? "text-white/70" : "text-muted-foreground"
+						)}
+					>
+						{formatPrice(item.pricing.selling_price, item.pricing.currency)}
+					</p>
+				{/if}
 			</div>
 		{/if}
 	</a>

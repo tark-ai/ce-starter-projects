@@ -1,4 +1,5 @@
 /** biome-ignore-all lint/suspicious/noConsole: used to detect API errors during build time */
+import { serializeJsonLd } from "@commercengine/seo/tanstack-start";
 import { createFileRoute } from "@tanstack/react-router";
 import EditorialSection from "@/components/content/EditorialSection";
 import FiftyFiftySection from "@/components/content/FiftyFiftySection";
@@ -64,7 +65,7 @@ export const Route = createFileRoute("/")({
     scripts: [
       {
         type: "application/ld+json",
-        children: JSON.stringify({
+        children: serializeJsonLd({
           "@context": "https://schema.org",
           "@type": "WebSite",
           name: SITE_NAME,
@@ -81,7 +82,7 @@ export const Route = createFileRoute("/")({
       },
       {
         type: "application/ld+json",
-        children: JSON.stringify({
+        children: serializeJsonLd({
           "@context": "https://schema.org",
           "@type": "Organization",
           name: "Commerce Engine",

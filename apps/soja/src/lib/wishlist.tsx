@@ -1,7 +1,7 @@
 import { createSerialQueue } from "@ce/soja-shared/lib/async-queue";
 import type { SojaWishlistPanel } from "@ce/soja-shared/lib/wishlist";
 import { toast } from "@ce/soja-ui/components/ui/sonner";
-import type { Item } from "@commercengine/storefront";
+import type { WishlistItem } from "@commercengine/storefront";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createContext,
@@ -38,7 +38,11 @@ function errorMessage(error: unknown, fallback: string): string {
   return fallback;
 }
 
-function containsItem(items: Item[], productId: string, variantId?: string | null): boolean {
+function containsItem(
+  items: WishlistItem[],
+  productId: string,
+  variantId?: string | null
+): boolean {
   return items.some((item) => {
     if (item.product_id !== productId) return false;
     return variantId ? item.variant_id === variantId : true;
@@ -58,12 +62,26 @@ class WishlistToggleError extends Error {
 
 export function WishlistProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
+  // Bumped on every session change. A mutation that started under an earlier session answers for
+  // an identity no longer on screen: its list is not applied and its failure is not reported;
+  // the current list is read again instead.
+  const sessionGeneration = useRef(0);
+  const isStale = (generation: number | undefined) => {
+    if (generation === sessionGeneration.current) return false;
+    void queryClient.invalidateQueries({ queryKey: WISHLIST_KEY, exact: true });
+    return true;
+  };
+  // Checked again after every wait inside the queue: a session change while an operation waited
+  // would send its next request to the replacement identity's list.
+  const assertSession = (generation: number) => {
+    if (generation !== sessionGeneration.current) throw new Error("Session changed");
+  };
   const addListeners = useRef(new Set<() => void>());
   const reportedQueryError = useRef(false);
   // The last list the server confirmed, written inside the queue so the next queued
   // operation sees it. Reading react-query's cache here would race: setQueryData runs
   // in onSuccess, which is not ordered against the queue handing off to the next op.
-  const confirmed = useRef<Item[] | null>(null);
+  const confirmed = useRef<WishlistItem[] | null>(null);
 
   const { data, error, isLoading } = useQuery({
     queryKey: WISHLIST_KEY,
@@ -76,7 +94,7 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
           const { data, error } = await sdk.cart.getWishlist();
           if (error) throw new Error(error.message);
           confirmed.current = data?.products ?? [];
-          return data ?? { products: [] as Item[] };
+          return data ?? { products: [] as WishlistItem[] };
         } catch (cause) {
           confirmed.current = null;
           throw cause;
@@ -99,7 +117,14 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
   useEffect(
     () =>
       onSessionChange(() => {
+        sessionGeneration.current += 1;
+        // At once, so an operation queued before this change cannot pick its direction from the
+        // previous identity's list; and through the queue, so one already running cannot write
+        // that list back after the reset.
         confirmed.current = null;
+        void enqueue(async () => {
+          confirmed.current = null;
+        });
         void queryClient.resetQueries({ queryKey: WISHLIST_KEY, exact: true });
       }),
     [queryClient]
@@ -108,9 +133,14 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
   // Deciding add-vs-remove outside the queue reads a snapshot the pending operation
   // has not updated yet, so two rapid clicks pick the same branch twice.
   const toggleMutation = useMutation({
-    mutationFn: ({ productId, variantId }: WishlistTarget) =>
-      enqueue(async () => {
+    mutationFn: ({ productId, variantId }: WishlistTarget) => {
+      const generation = sessionGeneration.current;
+      return enqueue(async () => {
+        // Queued before a session change: its target and direction belong to the previous
+        // identity. Dropped; onError sees the stale generation and reloads the list instead.
+        assertSession(generation);
         await whenStorefrontReady();
+        assertSession(generation);
 
         if (!confirmed.current) {
           // Guessing the direction against an unknown list would send an add for an
@@ -118,6 +148,8 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
           try {
             const { data, error } = await sdk.cart.getWishlist();
             if (error) throw new Error(error.message);
+            // Read under the previous identity: neither the list nor the direction applies now.
+            assertSession(generation);
             confirmed.current = data?.products ?? [];
           } catch (cause) {
             const intended = !containsItem(items, productId, variantId);
@@ -143,13 +175,17 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
           confirmed.current = null;
           throw new WishlistToggleError(cause, adding);
         }
-      }),
-    onSuccess: ({ data, adding }) => {
+      });
+    },
+    onMutate: () => sessionGeneration.current,
+    onSuccess: ({ data, adding }, _variables, generation) => {
+      if (isStale(generation)) return;
       queryClient.setQueryData(WISHLIST_KEY, data);
       if (!adding) return;
       for (const listener of addListeners.current) listener();
     },
-    onError: (mutationError) => {
+    onError: (mutationError, _variables, generation) => {
+      if (isStale(generation)) return;
       // The write may have landed anyway, so resync rather than leave the list diverged.
       queryClient.invalidateQueries({ queryKey: WISHLIST_KEY });
       const removing = mutationError instanceof WishlistToggleError && !mutationError.adding;
@@ -165,9 +201,14 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
   });
 
   const removeMutation = useMutation({
-    mutationFn: ({ productId, variantId }: WishlistTarget) =>
-      enqueue(async () => {
+    mutationFn: ({ productId, variantId }: WishlistTarget) => {
+      const generation = sessionGeneration.current;
+      return enqueue(async () => {
+        // Queued before a session change: its target and direction belong to the previous
+        // identity. Dropped; onError sees the stale generation and reloads the list instead.
+        assertSession(generation);
         await whenStorefrontReady();
+        assertSession(generation);
         try {
           const { data, error } = await sdk.cart.removeFromWishlist({
             product_id: productId,
@@ -181,11 +222,15 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
           confirmed.current = null;
           throw cause;
         }
-      }),
-    onSuccess: (data) => {
+      });
+    },
+    onMutate: () => sessionGeneration.current,
+    onSuccess: (data, _variables, generation) => {
+      if (isStale(generation)) return;
       queryClient.setQueryData(WISHLIST_KEY, data);
     },
-    onError: (mutationError) => {
+    onError: (mutationError, _variables, generation) => {
+      if (isStale(generation)) return;
       queryClient.invalidateQueries({ queryKey: WISHLIST_KEY });
       toast.error(errorMessage(mutationError, "We couldn't remove this from your favourites."));
     },

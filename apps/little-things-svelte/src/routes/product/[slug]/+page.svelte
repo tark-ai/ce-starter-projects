@@ -1,86 +1,41 @@
 <script lang="ts">
-import ProductContent from "$lib/components/product/ProductContent.svelte";
-import { safeJsonLd } from "$lib/json-ld";
-import { SITE_NAME, SITE_URL } from "$lib/seo";
+import ProductContent from "#lib/components/product/ProductContent.svelte";
+import { SITE_NAME, SITE_URL } from "#lib/seo.js";
 
 let { data } = $props();
 
 const product = $derived(data.product);
-const title = $derived(
-  product ? `${product.name} | ${SITE_NAME}` : `Product not found | ${SITE_NAME}`
-);
-const description = $derived(
-  product?.short_description ||
-    (product ? `Shop ${product.name} from ${SITE_NAME}.` : "Product not found.")
-);
-const image = $derived(
-  product?.images?.[0]?.url_zoom ?? product?.images?.[0]?.url_standard ?? ""
-);
-const url = $derived(product ? `${SITE_URL}/product/${product.slug}` : `${SITE_URL}`);
-
-const jsonLd = $derived(
-  product
-    ? [
-        {
-          "@context": "https://schema.org",
-          "@type": "Product",
-          name: product.name,
-          description,
-          image,
-          sku: product.sku ?? product.slug,
-          url,
-          brand: { "@type": "Brand", name: SITE_NAME },
-          offers: {
-            "@type": "Offer",
-            url,
-            priceCurrency: product.pricing.currency,
-            // The static/SSR page has no selected variant at render time, so the
-            // base product's selling price is used as the representative Offer
-            // price. Variant-specific pricing is reflected client-side once a
-            // variant is chosen.
-            price: product.pricing.selling_price,
-            availability:
-              product.stock_available || product.backorder
-                ? "https://schema.org/InStock"
-                : "https://schema.org/OutOfStock",
-          },
-        },
-      ]
-    : []
-);
+// Only used when a transient catalog failure left no product (the load keeps a 200 for it).
+const fallbackTitle = `Product unavailable | ${SITE_NAME}`;
 </script>
 
 <svelte:head>
 	{#if data.seoHead}
 		<title>{data.seoHead.title}</title>
-		{#each data.seoHead.meta as tag}
+		{#each data.seoHead.meta as tag, index (index)}
 			{#if tag.property}
 				<meta property={tag.property} content={tag.content} />
 			{:else}
 				<meta name={tag.name} content={tag.content} />
 			{/if}
 		{/each}
-		{#each data.seoHead.links as link}
+		{#each data.seoHead.links as link, index (index)}
 			<link rel={link.rel} href={link.href} type={link.type} />
 		{/each}
-		{#each data.seoHead.scripts as script}
+		<!-- Serialized by @commercengine/seo, which escapes `<`, `>` and `&` for an inline script. -->
+		{#each data.seoHead.scripts as script, index (index)}
 			{@html `<script type="${script.type}">${script.content}</script>`}
 		{/each}
-		{@html `<script type="application/ld+json">${data.breadcrumb}</script>`}
 	{:else}
-		<title>{title}</title>
-		<meta name="description" content={description} />
-		<link rel="canonical" href={url} />
-		<meta property="og:title" content={title} />
-		<meta property="og:description" content={description} />
-		<meta property="og:url" content={url} />
+		<title>{fallbackTitle}</title>
+		<!-- A transient catalog failure baked a placeholder: keep it out of the index. -->
+		<meta name="robots" content="noindex, nofollow" />
+		<meta name="description" content="This product couldn't be loaded right now." />
+		<link rel="canonical" href={SITE_URL} />
+		<meta property="og:title" content={fallbackTitle} />
+		<meta property="og:description" content="This product couldn't be loaded right now." />
+		<meta property="og:url" content={SITE_URL} />
 		<meta property="og:type" content="product" />
-		{#if image}
-			<meta property="og:image" content={image} />
-		{/if}
-		{#each jsonLd as schema}
-			{@html `<script type="application/ld+json">${safeJsonLd(schema)}</script>`}
-		{/each}
 	{/if}
 </svelte:head>
 
@@ -91,7 +46,7 @@ const jsonLd = $derived(
 {:else}
 	<div class="mx-auto max-w-[1400px] px-6 py-24 text-center lg:px-20">
 		<p class="text-sm font-light text-muted-foreground">
-			Product not found. It may have sold out or wandered off.
+			This product couldn't be loaded right now. Please try again in a moment.
 		</p>
 	</div>
 {/if}

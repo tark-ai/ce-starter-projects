@@ -1,7 +1,7 @@
 <script lang="ts">
 import { ArrowRight } from "lucide-svelte";
-import type { LittleThingsRoute } from "$lib/little-things-routing";
-import { routeToHref } from "$lib/little-things-routing";
+import type { LittleThingsRoute } from "#lib/little-things-routing.js";
+import { routeToHref } from "#lib/little-things-routing.js";
 
 interface EditorialItem {
   title: string;

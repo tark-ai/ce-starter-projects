@@ -1,4 +1,4 @@
-import type { CommerceSeoHead } from "@commercengine/seo";
+import { type CommerceSeoHead, serializeJsonLd } from "@commercengine/seo";
 import { useEffect } from "react";
 import { SITE_NAME, SITE_URL } from "../lib/constants";
 
@@ -34,7 +34,7 @@ const SEO = ({
   canonical,
   ogImage,
   ogType = "website",
-  noindex = false,
+  noindex = !__SEO_INDEXABLE__,
   jsonLd,
 }: SEOProps) => {
   const fullTitle = title
@@ -42,22 +42,25 @@ const SEO = ({
     : `${SITE_NAME} — Commerce Engine + ${FRAMEWORK} Starter Template`;
   const ogImageUrl = ogImage ?? `${SITE_URL}/og-image.jpg`;
 
-  const schemas = head
-    ? head.scripts.map((script) => JSON.parse(script.content) as Record<string, unknown>)
-    : jsonLd
-      ? Array.isArray(jsonLd)
-        ? jsonLd
-        : [jsonLd]
-      : [];
+  // Package head scripts are already serialized; hand-built schemas go through the same
+  // serializer, which escapes `<`, `>` and `&` so a value can never close the script element.
+  const scriptContents = head
+    ? head.scripts.map((script) => script.content)
+    : (Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : []).map((schema) =>
+        serializeJsonLd(schema)
+      );
+  // A string key, so the effect re-runs when the JSON-LD changes rather than on every render.
+  // Serialized JSON never contains a raw newline, so the join is reversible.
+  const scriptsKey = scriptContents.join("\n");
 
   useEffect(() => {
-    if (schemas.length === 0) return;
+    if (!scriptsKey) return;
 
-    const scripts = schemas.map((schema) => {
+    const scripts = scriptsKey.split("\n").map((content) => {
       const script = document.createElement("script");
       script.type = "application/ld+json";
       script.setAttribute("data-seo-jsonld", "true");
-      script.text = JSON.stringify(schema);
+      script.text = content;
       document.head.appendChild(script);
       return script;
     });
@@ -67,7 +70,7 @@ const SEO = ({
         script.remove();
       }
     };
-  }, [schemas]);
+  }, [scriptsKey]);
 
   // React 19 hoists these into <head>. When the package supplied head data it is rendered
   // verbatim, so canonical, Open Graph and Twitter tags all come from one source.

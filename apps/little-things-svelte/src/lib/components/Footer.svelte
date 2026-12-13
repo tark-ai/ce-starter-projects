@@ -1,6 +1,6 @@
 <script lang="ts">
-import type { LittleThingsRoute } from "$lib/little-things-routing";
-import { routeToHref } from "$lib/little-things-routing";
+import type { LittleThingsRoute } from "#lib/little-things-routing.js";
+import { routeToHref } from "#lib/little-things-routing.js";
 import Logo from "./Logo.svelte";
 
 interface FooterColumn {

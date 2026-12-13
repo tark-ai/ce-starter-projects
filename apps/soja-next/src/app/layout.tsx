@@ -4,12 +4,13 @@ import "@fontsource/averia-serif-libre/400.css";
 import "@fontsource/average/400.css";
 import "./globals.css";
 
+import { getCheckoutOrigin } from "@commercengine/checkout";
 import type { Category } from "@commercengine/storefront";
 import type { Metadata } from "next";
 import Footer from "@/components/footer/Footer";
 import Navigation from "@/components/header/Navigation";
 import { OG_IMAGES, SITE_NAME, SITE_URL, TWITTER_IMAGE } from "@/lib/constants";
-import { storefront } from "@/lib/storefront";
+import { checkoutConfig, storefront } from "@/lib/storefront";
 import { Providers } from "./providers";
 
 export const metadata: Metadata = {
@@ -32,6 +33,12 @@ export const metadata: Metadata = {
   icons: { icon: "/favicon.ico", apple: "/apple-touch-icon.png" },
 };
 
+/**
+ * The hidden checkout iframe loads on every page. Warming its origin takes the DNS + TLS
+ * handshake off that path.
+ */
+const checkoutOrigin = getCheckoutOrigin(checkoutConfig);
+
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   let categories: Category[] = [];
 
@@ -45,6 +52,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   return (
     <html lang="en">
+      <head>
+        <link rel="preconnect" href={checkoutOrigin} crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href={checkoutOrigin} />
+      </head>
       <body>
         {/* The reveal entrance starts at opacity 0, so content would stay
             invisible without hydration. */}

@@ -1,6 +1,7 @@
 import { PoweredByBadge } from "@ce/soja-ui/components/ui/powered-by-badge";
 import { Toaster as Sonner } from "@ce/soja-ui/components/ui/sonner";
 import { TooltipProvider } from "@ce/soja-ui/components/ui/tooltip";
+import { getCheckoutOrigin } from "@commercengine/checkout/react";
 import type { Category } from "@commercengine/storefront";
 import averageCss from "@fontsource/average/400.css?url";
 import averiaLightCss from "@fontsource/averia-serif-libre/300.css?url";
@@ -13,7 +14,14 @@ import { StorefrontInitializer } from "@/components/StorefrontInitializer";
 import appCss from "@/index.css?url";
 import { OG_IMAGE, SITE_NAME } from "@/lib/constants";
 import { fetchCategories } from "@/lib/server-fns/catalog";
+import { storefrontConfig } from "@/lib/storefront";
 import { WishlistProvider } from "@/lib/wishlist";
+
+/** Warmed in `<head>` so the hosted checkout iframe skips a cold DNS + TLS handshake. */
+const checkoutOrigin = getCheckoutOrigin({
+  storeId: storefrontConfig.storeId,
+  environment: storefrontConfig.environment,
+});
 
 interface RouterContext {
   queryClient: QueryClient;
@@ -45,6 +53,8 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       { name: "twitter:image", content: OG_IMAGE.url },
     ],
     links: [
+      { rel: "preconnect", href: checkoutOrigin, crossOrigin: "anonymous" },
+      { rel: "dns-prefetch", href: checkoutOrigin },
       { rel: "icon", href: "/favicon.ico", sizes: "16x16 32x32 48x48" },
       { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
       { rel: "stylesheet", href: averiaLightCss },

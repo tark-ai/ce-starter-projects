@@ -23,18 +23,18 @@
   },
   "dependencies": {
     "@ce/soja-ui": "workspace:*",
-    "@commercengine/checkout": "^0.3.1",
-    "@commercengine/storefront": "^0.1.6",
-    "@imagekit/react": "^5.0.2",
-    "lucide-react": "^1.7.0"
+    "@commercengine/checkout": "^0.5.0",
+    "@commercengine/storefront": "^0.3.1",
+    "@imagekit/react": "^5.0.3",
+    "lucide-react": "^1.91.0"
   },
   "peerDependencies": {
-    "react": "^19.2.4",
-    "react-dom": "^19.2.4"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@types/react": "^19.2.14",
-    "@types/react-dom": "^19.2.3",
-    "typescript": "^6.0.2"
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^6.0.3"
   }
 }

@@ -28,12 +28,12 @@ export function ProductCard({
   isInWishlist,
   onToggleWishlist,
 }: ProductCardProps) {
-  const inStock = item.stock_available || Boolean(item.backorder);
+  const inStock = item.stock_available;
 
   return (
     <LinkComponent
       route={{
-        path: `/product/${item.product_slug}`,
+        path: `/product/${item.product_slug ?? item.product_id}`,
         search: item.variant_slug ? { variant: item.variant_slug } : undefined,
       }}
       className="group block"
@@ -69,7 +69,7 @@ export function ProductCard({
           {item.variant_name || item.product_name}
         </h3>
         <p className="mt-1 text-sm text-muted-foreground">
-          {formatPrice(item.pricing.selling_price, item.pricing.currency)}
+          {item.pricing && formatPrice(item.pricing.selling_price, item.pricing.currency)}
         </p>
       </div>
     </LinkComponent>
@@ -150,7 +150,7 @@ export function FeaturedProducts({
           <LinkComponent
             key={`${item.product_id}:${item.variant_id ?? "product"}`}
             route={{
-              path: `/product/${item.product_slug}`,
+              path: `/product/${item.product_slug ?? item.product_id}`,
               search: item.variant_slug ? { variant: item.variant_slug } : undefined,
             }}
             className="group flex flex-col bg-secondary p-8"

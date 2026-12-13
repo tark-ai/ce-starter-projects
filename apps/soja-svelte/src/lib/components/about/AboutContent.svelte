@@ -1,6 +1,6 @@
 <script lang="ts">
 import { images } from "@ce/soja-ui/lib/images";
-import { ABOUT_COPY } from "$lib/site-content";
+import { ABOUT_COPY } from "#lib/site-content.js";
 import BrandPillars from "../home/BrandPillars.svelte";
 import ImageTextBlock from "./ImageTextBlock.svelte";
 import PageHeader from "./PageHeader.svelte";

@@ -1,55 +1,78 @@
-import { serializeJsonLd } from "@commercengine/seo";
-import { createSvelteKitProductHead } from "@commercengine/seo/sveltekit";
-import type { ProductDetail } from "@commercengine/storefront";
+import type { Item, ProductDetail } from "@commercengine/storefront";
 import { error } from "@sveltejs/kit";
-import { seo } from "$lib/commerce-seo";
-import { serverStorefront } from "$lib/server/storefront";
-import type { PageServerLoad } from "./$types";
+import { productSeoHead } from "#lib/server/seo-head.js";
+import { serverStorefront } from "#lib/server/storefront.js";
+import type { EntryGenerator, PageServerLoad } from "./$types";
 
 /**
- * `productHead` emits the product schema only, so the breadcrumb is the page's job. URLs come
- * from the route resolvers rather than string concatenation, so a custom `productBase` /
- * `categoryBase` stays correct here.
+ * Every product slug, so the static build prerenders every product page and not only those the
+ * crawl happens to reach. The static adapter cannot run this load on demand, so a product missed
+ * here would fall through to the fallback page.
  */
-async function productBreadcrumb(product: ProductDetail) {
-  const category = product.categories?.[0];
-  const home = seo.config.site.url;
-  const [productUrl, categoryUrl] = await Promise.all([
-    seo.productUrl(product),
-    category ? seo.categoryUrl(category) : Promise.resolve(null),
-  ]);
+export const entries: EntryGenerator = async () => {
+  const slugs: Array<{ slug: string }> = [];
+  try {
+    const sdk = serverStorefront.publicStorefront();
+    let page = 1;
+    for (let guard = 0; guard < 200; guard++) {
+      const { data, error } = await sdk.catalog.listProducts({ page, limit: 100 });
+      if (error) {
+        // Keep the build green, but leave a visible signal: the crawl still reaches linked pages.
+        // biome-ignore lint/suspicious/noConsole: surface catalog enumeration failures during build
+        console.warn("[linea] product slug enumeration failed:", error);
+        return slugs;
+      }
+      for (const product of data?.products ?? []) {
+        slugs.push({ slug: product.slug || product.id });
+      }
+      const nextPage = data?.pagination?.next_page;
+      if (!nextPage || nextPage === page) return slugs;
+      page = nextPage;
+    }
+    // biome-ignore lint/suspicious/noConsole: surface a truncated enumeration during build
+    console.warn(
+      "[linea] product slug enumeration stopped at 200 pages; later products are not prerendered"
+    );
+  } catch (err) {
+    // biome-ignore lint/suspicious/noConsole: surface catalog enumeration failures during build
+    console.warn("[linea] product slug enumeration errored:", err);
+  }
+  return slugs;
+};
 
-  return serializeJsonLd(
-    seo.breadcrumbJsonLd([
-      { name: "Home", url: home },
-      ...(category && categoryUrl ? [{ name: category.name, url: categoryUrl }] : []),
-      { name: product.name, url: productUrl ?? home },
-    ])
-  );
-}
+export const load: PageServerLoad = async ({ params, url }) => {
+  // Only a 404 means the product is absent. Any other failure is transient: the page renders its
+  // unavailable state, kept out of the index, as Little Things and Soja do, rather than a 404
+  // that would fail the static build.
+  const unavailable = { product: null, similarItems: [] as Item[], seoHead: undefined };
+  let product: ProductDetail | null = null;
+  let similarItems: Item[] = [];
 
-export const load: PageServerLoad = async ({ params }) => {
-  const sdk = serverStorefront.publicStorefront();
+  try {
+    const sdk = serverStorefront.publicStorefront();
+    const [productResult, similarResult] = await Promise.all([
+      sdk.catalog.getProductDetail({ product_id: params.slug }),
+      sdk.catalog.listSimilarProducts({ product_id: [params.slug] }).catch(() => null),
+    ]);
 
-  const [productResult, similarResult] = await Promise.all([
-    sdk.catalog.getProductDetail({ product_id: params.slug }),
-    sdk.catalog.listSimilarProducts({ product_id: [params.slug] }).catch(() => null),
-  ]);
-
-  if (productResult.error || !productResult.data?.product) {
-    throw error(404, "Product not found");
+    if (productResult.error && productResult.response?.status !== 404) {
+      // biome-ignore lint/suspicious/noConsole: surface catalog failures during build/prerender
+      console.warn("[linea] product detail request failed:", productResult.error);
+      return unavailable;
+    }
+    product = productResult.data?.product ?? null;
+    similarItems = (similarResult?.data?.products ?? []) as Item[];
+  } catch (err) {
+    // biome-ignore lint/suspicious/noConsole: surface catalog failures during build/prerender
+    console.error("[linea] product detail request errored:", err);
+    return unavailable;
   }
 
-  const product = productResult.data.product;
-  const [seoHead, breadcrumb] = await Promise.all([
-    createSvelteKitProductHead(seo, product),
-    productBreadcrumb(product),
-  ]);
+  if (!product) throw error(404, "Product not found");
 
   return {
     product,
-    seoHead,
-    breadcrumb,
-    similarItems: similarResult?.data?.products ?? [],
+    similarItems,
+    seoHead: await productSeoHead(product, { path: url.pathname, slug: params.slug }),
   };
 };

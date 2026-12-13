@@ -1,6 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
 import { createRouter as createTanStackRouter } from "@tanstack/react-router";
-import { routerWithQueryClient } from "@tanstack/react-router-with-query";
+import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
 import { routeTree } from "./routeTree.gen";
 
 function DefaultErrorComponent() {
@@ -33,16 +33,18 @@ export function getRouter() {
     },
   });
 
-  return routerWithQueryClient(
-    createTanStackRouter({
-      routeTree,
-      scrollRestoration: true,
-      context: { queryClient },
-      defaultPreload: "intent",
-      defaultErrorComponent: DefaultErrorComponent,
-    }),
-    queryClient
-  );
+  const router = createTanStackRouter({
+    routeTree,
+    scrollRestoration: true,
+    context: { queryClient },
+    defaultPreload: "intent",
+    defaultErrorComponent: DefaultErrorComponent,
+  });
+
+  // Dehydrates the query cache into the SSR stream and wraps the app in QueryClientProvider.
+  setupRouterSsrQueryIntegration({ router, queryClient });
+
+  return router;
 }
 
 declare module "@tanstack/react-router" {

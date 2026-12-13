@@ -1,4 +1,4 @@
-import type { Item } from "@commercengine/storefront";
+import type { WishlistItem } from "@commercengine/storefront";
 
 export interface SojaWishlistControls {
   isInWishlist: (productId: string, variantId?: string | null) => boolean;
@@ -6,7 +6,7 @@ export interface SojaWishlistControls {
 }
 
 export interface SojaWishlistPanel extends SojaWishlistControls {
-  items: Item[];
+  items: WishlistItem[];
   count: number;
   removeFromWishlist: (productId: string, variantId?: string | null) => void;
   registerOnAdd: (listener: () => void) => () => void;

@@ -145,8 +145,8 @@ type OptionValue = {
 
 type OptionGroup = { option: VariantOption; values: OptionValue[] };
 
-const isPurchasableStock = (entity: { stock_available: boolean; backorder?: boolean }): boolean =>
-  entity.stock_available || Boolean(entity.backorder);
+const isPurchasableStock = (entity: { stock_available: boolean }): boolean =>
+  entity.stock_available;
 
 const isColorVariantOptionValue = (value: unknown): value is { name: string; hexcode: string } => {
   if (typeof value !== "object" || value === null) return false;
@@ -243,16 +243,19 @@ export function ProductInfo({
     }));
   }, [product, selectedOptions]);
 
-  const price = selectedVariant?.pricing?.selling_price ?? product.pricing.selling_price;
-  const currency = selectedVariant?.pricing?.currency ?? product.pricing.currency;
-  const compareAt = selectedVariant?.pricing?.listing_price ?? product.pricing.listing_price;
-  const onSale = typeof compareAt === "number" && compareAt > price;
+  // A product with variants has no pricing of its own: show the selected variant's price, then the
+  // product's, then the default variant's. With none, no price is shown.
+  const pricing =
+    selectedVariant?.pricing ??
+    product.pricing ??
+    (product.variants ?? []).find((variant) => variant.is_default)?.pricing ??
+    null;
+  const onSale = pricing !== null && pricing.listing_price > pricing.selling_price;
 
   const stockSource = product.has_variant ? selectedVariant : product;
   const hasCompleteSelection =
     !product.has_variant || (allOptionsSelected && Boolean(selectedVariant));
   const inStock = stockSource ? isPurchasableStock(stockSource) : false;
-  const isBackorder = Boolean(stockSource && !stockSource.stock_available && stockSource.backorder);
   const canAddToCart = hasCompleteSelection && inStock && !adding;
 
   const tagline =
@@ -300,10 +303,14 @@ export function ProductInfo({
         )}
 
         <div className="flex items-baseline gap-3">
-          <p className="font-display text-title tracking-display">{formatPrice(price, currency)}</p>
-          {onSale && (
+          {pricing && (
+            <p className="font-display text-title tracking-display">
+              {formatPrice(pricing.selling_price, pricing.currency)}
+            </p>
+          )}
+          {pricing && onSale && (
             <p className="text-meta text-muted-foreground line-through">
-              {formatPrice(compareAt, currency)}
+              {formatPrice(pricing.listing_price, pricing.currency)}
             </p>
           )}
         </div>
@@ -361,9 +368,7 @@ export function ProductInfo({
       <div className="flex flex-col gap-5">
         {(hasCompleteSelection || sku) && (
           <p className="flex flex-wrap gap-x-3 text-meta text-muted-foreground">
-            {hasCompleteSelection && (
-              <span>{inStock ? (isBackorder ? "Made to order" : "In stock") : "Out of stock"}</span>
-            )}
+            {hasCompleteSelection && <span>{inStock ? "In stock" : "Out of stock"}</span>}
             {sku && <span>SKU {sku}</span>}
           </p>
         )}

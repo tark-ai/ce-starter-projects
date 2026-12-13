@@ -4,7 +4,7 @@ import {
   type SojaProductDetail,
   splitDescription,
   toAttributeSpecs,
-} from "$lib/product-meta";
+} from "#lib/product-meta.js";
 import Accordion from "../Accordion.svelte";
 
 const INGREDIENT_KEYS = ["ingredients", "ingredient"];
