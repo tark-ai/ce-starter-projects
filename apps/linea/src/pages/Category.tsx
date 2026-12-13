@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useLocation, useParams } from "react-router-dom";
 import CategoryHeader from "../components/category/CategoryHeader";
 import FilterSortBar from "../components/category/FilterSortBar";
 import ProductGrid from "../components/category/ProductGrid";
@@ -7,6 +7,7 @@ import Footer from "../components/footer/Footer";
 import Header from "../components/header/Header";
 import SEO, { SITE_NAME, SITE_URL } from "../components/Seo";
 import { useCategories, useListSkus, useSearchProducts } from "../lib/hooks";
+import { useCommerceSeoHead } from "../lib/seo";
 
 /**
  * Serialize structured filter state into a filter expression array
@@ -57,6 +58,11 @@ const Category = () => {
   const matchedCategory = categories.find((c) => c.slug === category);
   const categoryId = matchedCategory?.id;
   const categoryName = matchedCategory?.name;
+  const { pathname } = useLocation();
+  const seoHead = useCommerceSeoHead(matchedCategory, "category", {
+    path: pathname,
+    slug: category,
+  });
 
   const hasUserFilters = Object.keys(filters).length > 0;
 
@@ -127,43 +133,14 @@ const Category = () => {
   const categoryUrl = `${SITE_URL}/category/${category}`;
   const categoryDescription = `Shop ${displayName} from ${SITE_NAME}. Discover our curated collection of minimalist jewelry crafted for the modern individual.`;
 
-  const breadcrumbSchema: Record<string, unknown> = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
-      { "@type": "ListItem", position: 2, name: displayName },
-    ],
-  };
-
-  const collectionSchema: Record<string, unknown> = {
-    "@context": "https://schema.org",
-    "@type": "CollectionPage",
-    name: displayName,
-    description: categoryDescription,
-    url: categoryUrl,
-    ...(skus.length > 0
-      ? {
-          mainEntity: {
-            "@type": "ItemList",
-            itemListElement: skus.slice(0, 20).map((item, i) => ({
-              "@type": "ListItem",
-              position: i + 1,
-              url: `${SITE_URL}/product/${item.product_slug}`,
-              name: item.product_name,
-            })),
-          },
-        }
-      : {}),
-  };
-
   return (
     <div className="min-h-screen bg-background">
+      {/* The package's head (CollectionPage + breadcrumb JSON-LD) supersedes these once it resolves. */}
       <SEO
+        head={seoHead}
         title={displayName}
         description={categoryDescription}
         canonical={categoryUrl}
-        jsonLd={[collectionSchema, breadcrumbSchema]}
       />
       <Header />
 

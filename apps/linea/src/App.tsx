@@ -30,6 +30,8 @@ const App = () => {
 
   useEffect(() => {
     let active = true;
+    // Cancels a registration still in flight on unmount; `agentTools` revokes one that finished.
+    const lifecycle = new AbortController();
     let agentTools: AbortController | null = null;
 
     // Registration only declares capabilities. Public catalog tools should still exist while the
@@ -37,12 +39,14 @@ const App = () => {
     void registerAgentTools((url) => {
       window.history.pushState({}, "", url);
       window.dispatchEvent(new PopStateEvent("popstate"));
-    })
+    }, lifecycle.signal)
       .then((controller) => {
-        if (!active) controller?.abort();
+        if (lifecycle.signal.aborted) controller?.abort();
         else agentTools = controller;
       })
       .catch((error) => {
+        // A cancelled registration rejects too; that is this effect's own cleanup, not a fault.
+        if (lifecycle.signal.aborted) return;
         // biome-ignore lint/suspicious/noConsole: surface registration failures for debugging
         console.error("Failed to register Commerce Engine agent tools:", error);
       });
@@ -59,6 +63,7 @@ const App = () => {
 
     return () => {
       active = false;
+      lifecycle.abort();
       agentTools?.abort();
       destroyCheckout();
     };

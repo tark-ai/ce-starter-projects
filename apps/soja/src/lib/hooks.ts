@@ -7,7 +7,7 @@ import type {
   SearchProductsBody,
 } from "@commercengine/storefront";
 import { useQuery } from "@tanstack/react-query";
-import { sdk } from "./storefront";
+import { publicSdk } from "./storefront";
 
 // --- List Products (simple listing, e.g. home featured row) ---
 
@@ -30,7 +30,7 @@ export function useProducts(options: UseProductsOptions = {}): UseProductsResult
   const query = useQuery({
     queryKey: ["products", { page, limit, category_id }],
     queryFn: async () => {
-      const { data, error } = await sdk.catalog.listProducts({ page, limit, category_id });
+      const { data, error } = await publicSdk.catalog.listProducts({ page, limit, category_id });
       if (error) throw new Error(error.message);
       return data;
     },
@@ -65,7 +65,7 @@ export function useListSkus(options: UseListSkusOptions = {}): UseListSkusResult
   const rqQuery = useQuery({
     queryKey: ["listSkus", { page, limit, category_id }],
     queryFn: async () => {
-      const { data, error } = await sdk.catalog.listSkus({ page, limit, category_id });
+      const { data, error } = await publicSdk.catalog.listSkus({ page, limit, category_id });
       if (error) throw new Error(error.message);
       return data;
     },
@@ -106,7 +106,7 @@ export function useSearchProducts(options: UseSearchProductsOptions = {}): UseSe
       if (filter) body.filter = filter;
       if (sort) body.sort = sort;
 
-      const { data, error } = await sdk.catalog.searchProducts(body);
+      const { data, error } = await publicSdk.catalog.searchProducts(body);
       if (error) throw new Error(error.message);
       return data;
     },
@@ -131,7 +131,7 @@ export function useSimilarProducts(productId: string): UseSimilarProductsResult 
   const query = useQuery({
     queryKey: ["similarProducts", productId],
     queryFn: async () => {
-      const { data, error } = await sdk.catalog.listSimilarProducts({
+      const { data, error } = await publicSdk.catalog.listSimilarProducts({
         product_id: [productId],
       });
       if (error) throw new Error(error.message);
@@ -158,7 +158,7 @@ export function useProductDetail(slug: string): UseProductDetailResult {
   const query = useQuery({
     queryKey: ["productDetail", slug],
     queryFn: async () => {
-      const { data, error } = await sdk.catalog.getProductDetail({ product_id: slug });
+      const { data, error } = await publicSdk.catalog.getProductDetail({ product_id: slug });
       if (error) throw new Error(error.message);
       return data;
     },
@@ -182,7 +182,7 @@ export function useCategories(): UseCategoriesResult {
   const query = useQuery({
     queryKey: ["categories"],
     queryFn: async () => {
-      const { data, error } = await sdk.catalog.listCategories();
+      const { data, error } = await publicSdk.catalog.listCategories();
       if (error) throw new Error(error.message);
       return data;
     },

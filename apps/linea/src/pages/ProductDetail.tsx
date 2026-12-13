@@ -14,7 +14,7 @@ import {
   BreadcrumbSeparator,
 } from "@ce/ui/components/ui/breadcrumb";
 import { useCallback, useEffect, useMemo } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 import ProductCarousel from "../components/content/ProductCarousel";
 import Footer from "../components/footer/Footer";
 import Header from "../components/header/Header";
@@ -29,7 +29,8 @@ const ProductDetail = () => {
   const { slug } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const { product, isLoading } = useProductDetail(slug || "");
-  const seoHead = useCommerceSeoHead(product, "product");
+  const { pathname } = useLocation();
+  const seoHead = useCommerceSeoHead(product, "product", { path: pathname, slug });
 
   const optionKeys = useMemo(() => {
     if (!product?.has_variant || !product.variant_options) return [];
@@ -61,7 +62,6 @@ const ProductDetail = () => {
   const selectedVariant = useMemo(() => {
     if (!product?.has_variant) return null;
     if (optionKeys.length === 0) {
-      // Type assertion needed: app and shared package resolve different @commercengine/storefront-sdk versions
       return variantFromUrl ?? getDefaultVariant(product);
     }
     return findVariantBySelection(product.variants, optionKeys, selectedOptions);

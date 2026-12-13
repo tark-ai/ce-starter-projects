@@ -1,16 +1,80 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { getCheckoutOrigin } from "@commercengine/checkout";
+import { isProductionDeployment } from "@commercengine/seo";
+import { createStorefront, Environment } from "@commercengine/storefront";
 import react from "@vitejs/plugin-react-swc";
-import path from "path";
-import { fileURLToPath } from "url";
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv, type Plugin } from "vite";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-export default defineConfig(() => ({
+/**
+ * Warms the two origins a first page load calls before anything else: the Commerce Engine API and
+ * the Hosted Checkout iframe. Both are per environment (and checkout per store), so they are built
+ * from the env here instead of hard-coded in index.html. Nothing is injected when no store is
+ * configured.
+ */
+function commercePreconnect(mode: string): Plugin {
+  return {
+    name: "commerce-preconnect",
+    transformIndexHtml() {
+      const env = loadEnv(mode, __dirname, "VITE_");
+      if (!env.VITE_STORE_ID) return;
+      // The same config and staging rule as src/lib/storefront.ts, so the warmed origins are the
+      // ones the app calls. The API origin is the SDK's own base URL rather than a copy of it.
+      const staging = env.VITE_CE_ENV === "staging" || !env.VITE_CE_ENV;
+      const apiOrigin = new URL(
+        createStorefront({
+          storeId: env.VITE_STORE_ID,
+          apiKey: env.VITE_API_KEY,
+          environment: staging ? Environment.Staging : Environment.Production,
+        })
+          .public()
+          .catalog.getBaseUrl()
+      ).origin;
+      const checkoutOrigin = getCheckoutOrigin({
+        storeId: env.VITE_STORE_ID,
+        environment: staging ? "staging" : "production",
+      });
+      return [
+        {
+          tag: "link",
+          attrs: { rel: "preconnect", href: apiOrigin, crossorigin: true },
+          injectTo: "head",
+        },
+        { tag: "link", attrs: { rel: "dns-prefetch", href: apiOrigin }, injectTo: "head" },
+        {
+          tag: "link",
+          attrs: { rel: "preconnect", href: checkoutOrigin, crossorigin: "anonymous" },
+          injectTo: "head",
+        },
+        { tag: "link", attrs: { rel: "dns-prefetch", href: checkoutOrigin }, injectTo: "head" },
+      ];
+    },
+  };
+}
+
+/**
+ * Whether this build is the canonical production site. The browser has no deployment environment
+ * to detect, so the build decides and hands the answer to the client SEO instance. A build counts
+ * as production unless the host says it is a preview (VERCEL_ENV, Netlify CONTEXT, a Cloudflare
+ * branch); a dev server never does. scripts/generate-seo-assets.mjs makes the same call, so
+ * robots.txt, the Markdown mirrors and every page's robots meta agree.
+ */
+function isIndexableBuild(command: "build" | "serve"): boolean {
+  return (
+    command === "build" &&
+    isProductionDeployment({ env: { NODE_ENV: "production", ...process.env } })
+  );
+}
+
+export default defineConfig(({ command, mode }) => ({
+  define: { __SEO_INDEXABLE__: JSON.stringify(isIndexableBuild(command)) },
   server: {
     host: "::",
     port: 8100,
   },
-  plugins: [react()],
+  plugins: [react(), commercePreconnect(mode)],
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

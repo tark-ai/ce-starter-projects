@@ -14,7 +14,7 @@ import {
   RelatedProducts,
 } from "@ce/soja-shared/product";
 import { useCallback, useEffect, useMemo } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { useLocation, useParams, useSearchParams } from "react-router-dom";
 import { Layout } from "@/components/Layout";
 import { Seo } from "@/components/Seo";
 import { useProductDetail, useSimilarProducts } from "@/lib/hooks";
@@ -26,7 +26,8 @@ const ProductDetail = () => {
   const { slug } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const { product, isLoading } = useProductDetail(slug || "");
-  const seoHead = useCommerceSeoHead(product, "product");
+  const { pathname } = useLocation();
+  const seoHead = useCommerceSeoHead(product, "product", { path: pathname, slug });
   const { items: related } = useSimilarProducts(product?.id ?? "");
   const wishlist = useWishlist();
 

@@ -6,7 +6,7 @@ import {
   optionQueryParamKey,
 } from "@ce/little-things-shared/lib/variants";
 import { useCallback, useEffect, useMemo } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { useLocation, useParams, useSearchParams } from "react-router-dom";
 import { Seo } from "@/components/Seo";
 import { useProductDetail } from "@/lib/hooks";
 import { useCommerceSeoHead } from "@/lib/seo";
@@ -21,7 +21,8 @@ const ProductDetail = () => {
   const { slug } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const { product, isLoading } = useProductDetail(slug || "");
-  const seoHead = useCommerceSeoHead(product, "product");
+  const { pathname } = useLocation();
+  const seoHead = useCommerceSeoHead(product, "product", { path: pathname, slug });
 
   const optionKeys = useMemo(() => {
     if (!product?.has_variant || !product.variant_options) return [];
