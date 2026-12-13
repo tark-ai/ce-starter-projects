@@ -8,9 +8,9 @@ import { BrowserTokenStorage, createStorefront, Environment } from "@commercengi
 
 const tokenStorage = new BrowserTokenStorage("soja_");
 const sessionChange = createSessionChangeNotifier();
-void tokenStorage.getAccessToken().then(sessionChange.update, () => undefined);
+void tokenStorage.getAccessToken().then(sessionChange.prime, () => undefined);
 
-const useStaging = import.meta.env.VITE_CE_ENV === "staging" || !import.meta.env.VITE_CE_ENV;
+const useStaging = import.meta.env.VITE_CE_ENV !== "production";
 
 export const storefront = createStorefront({
   storeId: import.meta.env.VITE_STORE_ID,
@@ -23,7 +23,13 @@ export const storefront = createStorefront({
       getCheckout().updateTokens(accessToken, refreshToken);
       sessionChange.update(accessToken);
     },
-    onTokensCleared: () => sessionChange.update(null),
+    // The SDK clears a managed session after a definitive refresh rejection. Checkout has no way
+    // to drop the rejected pair, so a fresh anonymous session replaces it through
+    // onTokensUpdated → updateTokens. Deferred to run outside the SDK's clear.
+    onTokensCleared: () => {
+      sessionChange.update(null);
+      setTimeout(() => void sdk.ensureAccessToken().catch(() => undefined), 0);
+    },
   },
 });
 
@@ -100,8 +106,21 @@ export function initStorefront({ force = false }: InitStorefrontOptions = {}) {
     // never refresh with the same refresh token. A first visit has nothing to refresh, so checkout
     // starts now and the session bootstraps alongside it; the new pair reaches the iframe through
     // `onTokensUpdated` → `updateTokens`, buffered until the iframe is ready.
-    const returning = (await sdk.session.peekAccessToken()) !== null;
-    if (returning) await sdk.ensureAccessToken();
+    // Either token means a stored session: the refresh token is what a refresh would spend.
+    const hasStoredSession = async () =>
+      (await sdk.session.peekAccessToken()) !== null ||
+      (await sdk.session.peekRefreshToken()) !== null;
+    let returning = await hasStoredSession();
+    if (returning) {
+      try {
+        await sdk.ensureAccessToken();
+      } catch (error) {
+        // A definitive refresh rejection ends the session (storefront-sdk clears it), which
+        // leaves nothing to refresh: carry on as a first visit. Anything else is reported.
+        if (await hasStoredSession()) throw error;
+        returning = false;
+      }
+    }
 
     const [accessToken, refreshToken] = await Promise.all([
       sdk.session.peekAccessToken(),

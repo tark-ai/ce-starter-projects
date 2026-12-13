@@ -8,7 +8,7 @@ import type { AstroStorefrontConfig } from "@commercengine/storefront/astro";
  * Browser-only callbacks (token sync with Hosted Checkout, session tracking) are added by
  * `./storefront-client` on top of this, never here: the server factory has no checkout to sync.
  */
-const useStaging = import.meta.env.PUBLIC_CE_ENV === "staging" || !import.meta.env.PUBLIC_CE_ENV;
+const useStaging = import.meta.env.PUBLIC_CE_ENV !== "production";
 
 export const storefrontConfig: AstroStorefrontConfig = {
   storeId: import.meta.env.PUBLIC_STORE_ID ?? "",

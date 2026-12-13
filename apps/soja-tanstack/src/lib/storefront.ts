@@ -22,7 +22,7 @@ if (typeof window === "undefined") {
   };
 }
 
-const useStaging = import.meta.env.VITE_CE_ENV === "staging" || !import.meta.env.VITE_CE_ENV;
+const useStaging = import.meta.env.VITE_CE_ENV !== "production";
 
 const sessionChange = createSessionChangeNotifier();
 export const onSessionChange = sessionChange.subscribe;
@@ -44,7 +44,19 @@ export const storefrontConfig = {
   onTokensCleared: () => {
     if (typeof window === "undefined") return;
     sessionChange.update(null);
+    // Checkout has no way to drop the rejected pair, so a fresh anonymous session
+    // replaces it through onTokensUpdated → updateTokens. Deferred to run outside the SDK's clear.
+    setTimeout(() => void storefront.bootstrap().catch(() => undefined), 0);
   },
 };
 
 export const storefront = createTanStackStartStorefront(storefrontConfig);
+
+// Seed the identity from storage, so the first token update for the same visitor is not
+// mistaken for a session change.
+if (typeof window !== "undefined") {
+  void storefront
+    .clientStorefront()
+    .session.peekAccessToken()
+    .then(sessionChange.prime, () => undefined);
+}

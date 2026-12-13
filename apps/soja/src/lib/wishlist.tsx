@@ -62,6 +62,15 @@ class WishlistToggleError extends Error {
 
 export function WishlistProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
+  // Bumped on every session change. A mutation that started under an earlier session answers for
+  // an identity no longer on screen: its list is not applied and its failure is not reported;
+  // the current list is read again instead.
+  const sessionGeneration = useRef(0);
+  const isStale = (generation: number | undefined) => {
+    if (generation === sessionGeneration.current) return false;
+    void queryClient.invalidateQueries({ queryKey: WISHLIST_KEY, exact: true });
+    return true;
+  };
   const addListeners = useRef(new Set<() => void>());
   const reportedQueryError = useRef(false);
   // The last list the server confirmed, written inside the queue so the next queued
@@ -103,7 +112,12 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
   useEffect(
     () =>
       onSessionChange(() => {
-        confirmed.current = null;
+        sessionGeneration.current += 1;
+        // Through the queue, so an operation already running cannot write the previous
+        // identity's list back after this reset.
+        void enqueue(async () => {
+          confirmed.current = null;
+        });
         void queryClient.resetQueries({ queryKey: WISHLIST_KEY, exact: true });
       }),
     [queryClient]
@@ -148,12 +162,15 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
           throw new WishlistToggleError(cause, adding);
         }
       }),
-    onSuccess: ({ data, adding }) => {
+    onMutate: () => sessionGeneration.current,
+    onSuccess: ({ data, adding }, _variables, generation) => {
+      if (isStale(generation)) return;
       queryClient.setQueryData(WISHLIST_KEY, data);
       if (!adding) return;
       for (const listener of addListeners.current) listener();
     },
-    onError: (mutationError) => {
+    onError: (mutationError, _variables, generation) => {
+      if (isStale(generation)) return;
       // The write may have landed anyway, so resync rather than leave the list diverged.
       queryClient.invalidateQueries({ queryKey: WISHLIST_KEY });
       const removing = mutationError instanceof WishlistToggleError && !mutationError.adding;
@@ -186,10 +203,13 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
           throw cause;
         }
       }),
-    onSuccess: (data) => {
+    onMutate: () => sessionGeneration.current,
+    onSuccess: (data, _variables, generation) => {
+      if (isStale(generation)) return;
       queryClient.setQueryData(WISHLIST_KEY, data);
     },
-    onError: (mutationError) => {
+    onError: (mutationError, _variables, generation) => {
+      if (isStale(generation)) return;
       queryClient.invalidateQueries({ queryKey: WISHLIST_KEY });
       toast.error(errorMessage(mutationError, "We couldn't remove this from your favourites."));
     },

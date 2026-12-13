@@ -56,10 +56,6 @@ const Category = () => {
   const categoryId = matchedCategory?.id;
   const categoryName = matchedCategory?.name;
   const { pathname } = useLocation();
-  const seoHead = useCommerceSeoHead(matchedCategory, "category", {
-    path: pathname,
-    slug: category,
-  });
 
   const hasUserFilters = Object.keys(filters).length > 0;
 
@@ -115,6 +111,12 @@ const Category = () => {
   const pagination = hasUserFilters ? searchResult.pagination : listSkusResult.pagination;
   const isLoading = hasUserFilters ? searchResult.isLoading : listSkusResult.isLoading;
   const currency = skus[0]?.pricing?.currency ?? "INR";
+  const seoHead = useCommerceSeoHead(
+    matchedCategory,
+    "category",
+    { path: pathname, slug: category },
+    skus
+  );
 
   const handlePageChange = (newPage: number) => {
     setPage(newPage);

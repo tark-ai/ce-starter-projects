@@ -138,8 +138,9 @@ export const fetchProductPage = createServerFn({ method: "GET" })
     // presented as a permanently missing product.
     if (error && response.status !== 404) throw new Error(error.message);
 
-    const product = data?.product ?? null;
-    return { product, seoHead: product ? await productPageHead(product, slug) : undefined };
+    const product = data?.product;
+    if (!product) return null;
+    return { product, seoHead: await productPageHead(product, slug) };
   });
 
 export const fetchCategoryPage = createServerFn({ method: "GET" })

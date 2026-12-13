@@ -113,9 +113,14 @@ async function listingPageHead(slug: string, skus: Item[]) {
       { property: "og:title", content: name },
       { property: "og:description", content: description },
       { property: "og:url", content: url },
-      { name: "twitter:card", content: "summary" },
+      // No catalog category, so no category image: the site's share image stands in.
+      { property: "og:image", content: `${seo.config.site.url}/og-image.jpg` },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
+      { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: name },
       { name: "twitter:description", content: description },
+      { name: "twitter:image", content: `${seo.config.site.url}/og-image.jpg` },
     ],
     links: [{ rel: "canonical", href: url }],
     scripts: [
@@ -133,8 +138,10 @@ export const fetchProductPage = createServerFn({ method: "GET" })
   .validator((slug: string) => slug)
   .handler(async ({ data: slug }) => {
     const sdk = storefront.publicStorefront();
-    const { data, error } = await sdk.catalog.getProductDetail({ product_id: slug });
-    if (error) throw new Error(error.message);
+    const { data, error, response } = await sdk.catalog.getProductDetail({ product_id: slug });
+    // Only a 404 is a real absence; anything else is transient and must not be presented as a
+    // permanently missing product.
+    if (error && response.status !== 404) throw new Error(error.message);
     const product = data?.product;
     if (!product) return null;
     return { product, seoHead: await productPageHead(product, slug) };

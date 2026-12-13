@@ -5,7 +5,7 @@ import { storefront } from "@/lib/storefront";
 
 /** The starter's line for a category the catalog gives no description. */
 export function categoryDescription(name: string): string {
-  return `Shop ${name} from ${SITE_NAME}. Discover our curated collection of minimalist jewelry crafted for the modern individual.`;
+  return `${name} at ${SITE_NAME}. Discover our curated collection of minimalist jewelry crafted for the modern individual.`;
 }
 
 /**

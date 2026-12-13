@@ -66,6 +66,7 @@ if (product && page && seoHead) {
   description={productDescription}
   image={productImage}
   ogType="product"
+  noindex={!product}
 >
   <ProductContent client:idle serverProduct={product} serverSimilarItems={similarItems} />
 </Layout>

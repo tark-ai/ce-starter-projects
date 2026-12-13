@@ -21,8 +21,21 @@ export function StorefrontBootstrap() {
     async function init() {
       const sdk = storefront.clientStorefront();
       // Passive reads throughout: `peek*` never mints or refreshes.
-      const returning = (await sdk.session.peekAccessToken()) !== null;
-      if (returning) await storefront.bootstrap();
+      // Either token means a stored session: the refresh token is what a refresh would spend.
+      const hasStoredSession = async () =>
+        (await sdk.session.peekAccessToken()) !== null ||
+        (await sdk.session.peekRefreshToken()) !== null;
+      let returning = await hasStoredSession();
+      if (returning) {
+        try {
+          await storefront.bootstrap();
+        } catch (error) {
+          // A definitive refresh rejection ends the session (storefront-sdk clears it), which
+          // leaves nothing to refresh: carry on as a first visit. Anything else is reported.
+          if (await hasStoredSession()) throw error;
+          returning = false;
+        }
+      }
 
       const [accessToken, refreshToken] = await Promise.all([
         sdk.session.peekAccessToken(),

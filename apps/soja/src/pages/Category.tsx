@@ -35,10 +35,6 @@ const Category = () => {
   );
 
   const { pathname } = useLocation();
-  const seoHead = useCommerceSeoHead(activeCategory, "category", {
-    path: pathname,
-    slug: categorySlug,
-  });
 
   const filterItems = useMemo(() => {
     const referenceSlugs = new Set<string>(SHOP_CATEGORIES.map((entry) => entry.slug));
@@ -66,6 +62,13 @@ const Category = () => {
     filter: filter.length > 0 ? filter : undefined,
     enabled: !categorySlug || Boolean(activeCategory),
   });
+
+  const seoHead = useCommerceSeoHead(
+    activeCategory,
+    "category",
+    { path: pathname, slug: categorySlug },
+    skus
+  );
 
   const title = activeCategory?.name ?? PLP_COPY.title;
   const subtitle = activeCategory?.description || PLP_COPY.subtitle;

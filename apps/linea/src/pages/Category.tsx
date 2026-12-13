@@ -59,10 +59,6 @@ const Category = () => {
   const categoryId = matchedCategory?.id;
   const categoryName = matchedCategory?.name;
   const { pathname } = useLocation();
-  const seoHead = useCommerceSeoHead(matchedCategory, "category", {
-    path: pathname,
-    slug: category,
-  });
 
   const hasUserFilters = Object.keys(filters).length > 0;
 
@@ -118,6 +114,12 @@ const Category = () => {
   const pagination = hasUserFilters ? searchResult.pagination : listSkusResult.pagination;
   const isLoading = hasUserFilters ? searchResult.isLoading : listSkusResult.isLoading;
   const currency = skus[0]?.pricing?.currency ?? "INR";
+  const seoHead = useCommerceSeoHead(
+    matchedCategory,
+    "category",
+    { path: pathname, slug: category },
+    skus
+  );
 
   const handlePageChange = (newPage: number) => {
     setPage(newPage);
@@ -131,7 +133,40 @@ const Category = () => {
 
   const displayName = categoryName ?? category ?? "All Products";
   const categoryUrl = `${SITE_URL}/category/${category}`;
-  const categoryDescription = `Shop ${displayName} from ${SITE_NAME}. Discover our curated collection of minimalist jewelry crafted for the modern individual.`;
+  const categoryDescription = `${displayName} at ${SITE_NAME}. Discover our curated collection of minimalist jewelry crafted for the modern individual.`;
+
+  // Until the package head resolves (categories still loading, an unmatched slug such as "shop",
+  // or a failed build), the page still describes itself with the same two schemas.
+  const fallbackJsonLd: Record<string, unknown>[] = [
+    {
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      name: displayName,
+      description: categoryDescription,
+      url: categoryUrl,
+      ...(skus.length > 0
+        ? {
+            mainEntity: {
+              "@type": "ItemList",
+              itemListElement: skus.slice(0, 20).map((item, i) => ({
+                "@type": "ListItem",
+                position: i + 1,
+                url: `${SITE_URL}/product/${item.product_slug ?? item.product_id}`,
+                name: item.product_name,
+              })),
+            },
+          }
+        : {}),
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
+        { "@type": "ListItem", position: 2, name: displayName, item: categoryUrl },
+      ],
+    },
+  ];
 
   return (
     <div className="min-h-screen bg-background">
@@ -141,6 +176,7 @@ const Category = () => {
         title={displayName}
         description={categoryDescription}
         canonical={categoryUrl}
+        jsonLd={fallbackJsonLd}
       />
       <Header />
 

@@ -28,6 +28,8 @@ const fallbackTitle = `Product not found | ${SITE_NAME}`;
 		{/each}
 	{:else}
 		<title>{fallbackTitle}</title>
+		<!-- A transient catalog failure baked a placeholder: keep it out of the index. -->
+		<meta name="robots" content="noindex, nofollow" />
 		<meta name="description" content="Product not found." />
 		<link rel="canonical" href={SITE_URL} />
 		<meta property="og:title" content={fallbackTitle} />

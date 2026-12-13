@@ -30,7 +30,7 @@ const { data: skusData } = await publicSdk.catalog.listSkus({
   category_id: categoryData?.id ? [categoryData.id] : undefined,
 });
 
-const categoryDescription = `Shop ${displayName} from LINEA. Discover our curated collection of minimalist jewelry crafted for the modern individual.`;
+const categoryDescription = `${displayName} at LINEA. Discover our curated collection of minimalist jewelry crafted for the modern individual.`;
 const path = `/category/${category}`;
 
 // A catalog category: head, CollectionPage JSON-LD and breadcrumb from one resolved context.
@@ -61,7 +61,12 @@ const shopCollection = page
   : serializeJsonLd(categoryJsonLd({ name: displayName, description: categoryDescription }, context));
 ---
 
-<Layout seoHead={seoHead} title={`${displayName} | LINEA`} description={categoryDescription}>
+<Layout
+  seoHead={seoHead}
+  title={`${displayName} | LINEA`}
+  description={categoryDescription}
+  noindex={!seo.indexable}
+>
   <Fragment slot="head">
     {shopCollection && (
       <>

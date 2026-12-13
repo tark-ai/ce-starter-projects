@@ -15,7 +15,8 @@ export async function ensureClientSessionBootstrapped(): Promise<void> {
     await storefront.bootstrap();
   } catch (error) {
     // Tokens still stored: a transient failure (offline, 5xx), not an ended session.
-    if (await storefront.clientStorefront().session.peekAccessToken()) throw error;
+    const { session } = storefront.clientStorefront();
+    if ((await session.peekAccessToken()) || (await session.peekRefreshToken())) throw error;
     await storefront.bootstrap();
   }
 }

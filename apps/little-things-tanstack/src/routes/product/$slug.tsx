@@ -5,7 +5,7 @@ import {
   hasAllOptionsSelected,
   optionQueryParamKey,
 } from "@ce/little-things-shared/lib/variants";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, notFound, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo } from "react";
 import DetailTabs from "@/components/product/DetailTabs";
 import ProductImageGallery from "@/components/product/ProductImageGallery";
@@ -17,14 +17,19 @@ export const Route = createFileRoute("/product/$slug")({
   validateSearch: (search: Record<string, unknown>) => search as Record<string, string>,
   // Head data is built on the server with the product (see `fetchProductPage`).
   loader: async ({ params }) => {
+    let page: Awaited<ReturnType<typeof fetchProductPage>>;
     try {
-      const page = await fetchProductPage({ data: params.slug });
-      return page ?? { product: null, seoHead: undefined };
+      page = await fetchProductPage({ data: params.slug });
     } catch {
+      // A transient catalog failure: the page's own fallback, kept out of the index.
       return { product: null, seoHead: undefined };
     }
+    // A confirmed absence is a real 404, not a 200 a crawler would index.
+    if (!page) throw notFound();
+    return page;
   },
-  head: ({ loaderData }) => loaderData?.seoHead ?? {},
+  head: ({ loaderData }) =>
+    loaderData?.seoHead ?? { meta: [{ name: "robots", content: "noindex, nofollow" }] },
   component: ProductDetailPage,
 });
 

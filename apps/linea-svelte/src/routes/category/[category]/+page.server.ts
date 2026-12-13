@@ -19,24 +19,24 @@ export const load: PageServerLoad = async ({ params, url }) => {
   const hint = { path: url.pathname, slug: params.category };
 
   // Fetch initial SKUs — filtered by category_id if resolved, otherwise all
-  const [{ data: skusData }, seoHead] = await Promise.all([
-    sdk.catalog.listSkus({
-      page: 1,
-      limit: 20,
-      category_id: categoryId ? [categoryId] : undefined,
-    }),
-    resolved ? categorySeoHead(resolved, hint) : null,
-  ]);
+  const { data: skusData } = await sdk.catalog.listSkus({
+    page: 1,
+    limit: 20,
+    category_id: categoryId ? [categoryId] : undefined,
+  });
+  const skus = skusData?.skus ?? [];
+  // The head lists the products the page shows first, so it follows the SKUs.
+  const seoHead = resolved ? await categorySeoHead(resolved, hint, skus) : null;
 
   return {
     category: params.category,
     displayName,
     categorySlug: resolved?.slug ?? null,
-    skus: skusData?.skus ?? [],
+    skus,
     pagination: skusData?.pagination,
     seoHead,
     // The catch-all keeps the layout's site-wide Open Graph image, which the layout renders
     // whenever `seoHead` is absent, so its head travels under another name.
-    listingHead: seoHead ? null : listingSeoHead(displayName, hint),
+    listingHead: seoHead ? null : await listingSeoHead(displayName, hint, skus),
   };
 };

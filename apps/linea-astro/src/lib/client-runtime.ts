@@ -9,8 +9,10 @@ let runtimeInstalled = false;
 
 function bootstrapStorefront() {
   // Idempotent: checkout starts once per document, the session bootstrap is memoized.
-  void initStorefront().catch(() => {
+  void initStorefront().catch((error) => {
     // Retried on the next `astro:page-load`; session-bound calls also mint on demand.
+    // biome-ignore lint/suspicious/noConsole: session and checkout bootstrap failures must not be silent
+    console.error("[storefront] bootstrap failed", error);
   });
 }
 

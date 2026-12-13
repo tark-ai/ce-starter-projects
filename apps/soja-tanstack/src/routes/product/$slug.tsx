@@ -13,7 +13,7 @@ import {
   ProductInfo,
   RelatedProducts,
 } from "@ce/soja-shared/product";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, notFound, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo } from "react";
 import { useSimilarProducts } from "@/lib/hooks";
 import { fetchProductPage } from "@/lib/server-fns/pages";
@@ -24,11 +24,15 @@ export const Route = createFileRoute("/product/$slug")({
   validateSearch: (search: Record<string, unknown>) => search as Record<string, string>,
   // Head data is built on the server with the product (see `fetchProductPage`).
   loader: async ({ params }) => {
+    let page: Awaited<ReturnType<typeof fetchProductPage>>;
     try {
-      return await fetchProductPage({ data: params.slug });
+      page = await fetchProductPage({ data: params.slug });
     } catch (cause) {
       throw new Error("The catalog is unavailable right now.", { cause });
     }
+    // A confirmed absence is a real 404, not a 200 a crawler would index.
+    if (!page) throw notFound();
+    return page;
   },
   head: ({ loaderData }) => loaderData?.seoHead ?? {},
   component: ProductDetailPage,

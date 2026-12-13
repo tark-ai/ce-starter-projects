@@ -22,7 +22,7 @@ function commercePreconnect(mode: string): Plugin {
       if (!env.VITE_STORE_ID) return;
       // The same config and staging rule as src/lib/storefront.ts, so the warmed origins are the
       // ones the app calls. The API origin is the SDK's own base URL rather than a copy of it.
-      const staging = env.VITE_CE_ENV === "staging" || !env.VITE_CE_ENV;
+      const staging = env.VITE_CE_ENV !== "production";
       const apiOrigin = new URL(
         createStorefront({
           storeId: env.VITE_STORE_ID,
@@ -58,18 +58,20 @@ function commercePreconnect(mode: string): Plugin {
  * Whether this build is the canonical production site. The browser has no deployment environment
  * to detect, so the build decides and hands the answer to the client SEO instance. A build counts
  * as production unless the host says it is a preview (VERCEL_ENV, Netlify CONTEXT, a Cloudflare
- * branch); a dev server never does. scripts/generate-seo-assets.mjs makes the same call, so
- * robots.txt, the Markdown mirrors and every page's robots meta agree.
+ * branch); a dev server and a `--mode development` build (`build:dev`) never do.
+ * scripts/generate-seo-assets.mjs makes the same call, so robots.txt, the Markdown mirrors and
+ * every page's robots meta agree.
  */
-function isIndexableBuild(command: "build" | "serve"): boolean {
+function isIndexableBuild(command: "build" | "serve", mode: string): boolean {
   return (
     command === "build" &&
-    isProductionDeployment({ env: { NODE_ENV: "production", ...process.env } })
+    mode === "production" &&
+    isProductionDeployment({ env: { ...process.env, NODE_ENV: "production" } })
   );
 }
 
 export default defineConfig(({ command, mode }) => ({
-  define: { __SEO_INDEXABLE__: JSON.stringify(isIndexableBuild(command)) },
+  define: { __SEO_INDEXABLE__: JSON.stringify(isIndexableBuild(command, mode)) },
   server: {
     host: "::",
     port: 8100,

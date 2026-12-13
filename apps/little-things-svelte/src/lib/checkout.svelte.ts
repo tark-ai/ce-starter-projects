@@ -5,7 +5,9 @@ type Tokens = { accessToken: string; refreshToken?: string };
 
 /**
  * Hosted Checkout, imported on demand in the browser, so neither the SSR render nor the entry
- * bundle carries it. Every action is a no-op until `mount()` has created the iframe.
+ * bundle carries it. Checkout ignores a cart action until its iframe reports ready (only tokens
+ * are buffered), so an action taken before then is held here and replayed on ready: an early
+ * click is never lost.
  */
 class CheckoutStore {
   cartCount = $state(0);
@@ -15,6 +17,7 @@ class CheckoutStore {
   #generation = 0;
   #unsubscribe: (() => void) | null = null;
   #queuedTokens: Tokens | null = null;
+  #queuedActions: Array<(module: CheckoutModule) => void> = [];
 
   /**
    * Create the checkout iframe. Idempotent while mounted; `destroy()` undoes it, so a remount
@@ -49,12 +52,30 @@ class CheckoutStore {
     if (queued) module.getCheckout().updateTokens(queued.accessToken, queued.refreshToken);
 
     this.cartCount = module.getCheckout().cartCount;
-    this.#unsubscribe = module.subscribeToCheckout(
+    const unsubscribeCount = module.subscribeToCheckout(
       (state) => state.cartCount,
       (count) => {
         this.cartCount = count;
       }
     );
+    // Replay the cart actions taken before checkout could accept them.
+    const unsubscribeReady = module.subscribeToCheckout(
+      (state) => state.isReady,
+      (ready) => {
+        if (ready) this.#flushActions(module);
+      }
+    );
+    this.#unsubscribe = () => {
+      unsubscribeCount();
+      unsubscribeReady();
+    };
+    if (module.getCheckout().isReady) this.#flushActions(module);
+  }
+
+  #flushActions(module: CheckoutModule) {
+    const actions = this.#queuedActions;
+    this.#queuedActions = [];
+    for (const action of actions) action(module);
   }
 
   /** SDK → checkout token sync. Safe before the iframe is ready: checkout buffers it. */
@@ -63,17 +84,23 @@ class CheckoutStore {
     else this.#queuedTokens = { accessToken, refreshToken };
   }
 
+  #run(action: (module: CheckoutModule) => void) {
+    if (this.#module?.getCheckout().isReady) action(this.#module);
+    else this.#queuedActions.push(action);
+  }
+
   openCart() {
-    this.#module?.getCheckout().openCart();
+    this.#run((module) => module.getCheckout().openCart());
   }
 
   addToCart(productId: string, variantId: string | null, quantity: number) {
-    this.#module?.getCheckout().addToCart(productId, variantId, quantity);
+    this.#run((module) => module.getCheckout().addToCart(productId, variantId, quantity));
   }
 
   destroy() {
     this.#generation += 1;
     this.#mounting = null;
+    this.#queuedActions = [];
     this.#unsubscribe?.();
     this.#unsubscribe = null;
     this.#module?.destroyCheckout();

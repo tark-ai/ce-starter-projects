@@ -2,7 +2,7 @@ import { Environment } from "@commercengine/storefront";
 import type { SvelteKitStorefrontConfig } from "@commercengine/storefront/sveltekit";
 import { PUBLIC_API_KEY, PUBLIC_CE_ENV, PUBLIC_STORE_ID } from "$app/env/public";
 
-const useStaging = PUBLIC_CE_ENV === "staging" || !PUBLIC_CE_ENV;
+const useStaging = PUBLIC_CE_ENV !== "production";
 
 /**
  * The one storefront config. The browser factory (`#lib/storefront`) and the server factory

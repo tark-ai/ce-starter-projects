@@ -133,8 +133,10 @@ export const fetchProductPage = createServerFn({ method: "GET" })
   .validator((slug: string) => slug)
   .handler(async ({ data: slug }) => {
     const sdk = storefront.publicStorefront();
-    const { data, error } = await sdk.catalog.getProductDetail({ product_id: slug });
-    if (error) throw new Error(error.message);
+    const { data, error, response } = await sdk.catalog.getProductDetail({ product_id: slug });
+    // Only a 404 is a real absence; anything else is transient and must not be presented as a
+    // permanently missing product.
+    if (error && response.status !== 404) throw new Error(error.message);
     const product = data?.product;
     if (!product) return null;
     return { product, seoHead: await productPageHead(product, slug) };

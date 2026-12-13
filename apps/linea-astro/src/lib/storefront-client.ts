@@ -22,7 +22,11 @@ export const storefront = createAstroStorefront({
   },
   // storefront-sdk 0.17 clears a managed session after a definitive refresh rejection.
   onTokensCleared: () => {
-    if (typeof window !== "undefined") sessionChange.update(null);
+    if (typeof window === "undefined") return;
+    sessionChange.update(null);
+    // Checkout has no way to drop the rejected pair, so a fresh anonymous session
+    // replaces it through onTokensUpdated → updateTokens. Deferred to run outside the SDK's clear.
+    setTimeout(() => void bootstrapStorefront().catch(() => undefined), 0);
   },
 });
 
@@ -34,6 +38,14 @@ let clientSdk: ReturnType<typeof storefront.clientStorefront> | null = null;
 export function getSdk() {
   if (!clientSdk) clientSdk = storefront.clientStorefront();
   return clientSdk;
+}
+
+// Seed the identity from storage, so the first token update for the same visitor is not
+// mistaken for a session change.
+if (typeof window !== "undefined") {
+  void getSdk()
+    .session.peekAccessToken()
+    .then(sessionChange.prime, () => undefined);
 }
 
 let bootstrapPromise: Promise<void> | null = null;
@@ -75,14 +87,18 @@ export function initStorefront(): Promise<void> {
     // session bootstraps alongside it; the new pair reaches the iframe through `onTokensUpdated`
     // -> `updateTokens`, which checkout buffers until it is ready. That forwarding needs
     // `initCheckout` to have run first: the checkout store drops an update that arrives earlier.
-    let returning = (await sdk.session.peekAccessToken()) !== null;
+    // Either token means a stored session: the refresh token is what a refresh would spend.
+    const hasStoredSession = async () =>
+      (await sdk.session.peekAccessToken()) !== null ||
+      (await sdk.session.peekRefreshToken()) !== null;
+    let returning = await hasStoredSession();
     if (returning) {
       try {
         await bootstrapStorefront();
       } catch (error) {
         // A definitive refresh rejection ends the session (storefront-sdk 0.17 clears it), which
         // leaves nothing to refresh: carry on as a first visit. Anything else retries later.
-        if ((await sdk.session.peekAccessToken()) !== null) throw error;
+        if (await hasStoredSession()) throw error;
         returning = false;
       }
     }

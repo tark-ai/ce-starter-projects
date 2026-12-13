@@ -60,7 +60,10 @@ export function StorefrontInitializer() {
       // refresh with the same refresh token. A first visit has nothing to refresh, so checkout
       // starts now and the session bootstraps alongside it; the new tokens reach the iframe
       // through the config's onTokensUpdated -> updateTokens (buffered until it is ready).
-      const returning = (await sdk.session.peekAccessToken()) !== null;
+      // Either token means a stored session: the refresh token is what a refresh would spend.
+      const returning =
+        (await sdk.session.peekAccessToken()) !== null ||
+        (await sdk.session.peekRefreshToken()) !== null;
       if (returning) await ensureClientSessionBootstrapped();
 
       const [accessToken, refreshToken] = await Promise.all([
@@ -88,7 +91,7 @@ export function StorefrontInitializer() {
 
     initHostedCheckout().catch((error) => {
       // biome-ignore lint/suspicious/noConsole: surface bootstrap/checkout init failures
-      console.error("Failed to initialize hosted checkout", error);
+      console.error("Failed to bootstrap the storefront session or start hosted checkout", error);
     });
 
     return () => {

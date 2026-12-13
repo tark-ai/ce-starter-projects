@@ -4,8 +4,8 @@ import {
   createCommerceSeo,
   serializeJsonLd,
 } from "@commercengine/seo";
-import type { Category, ProductDetail } from "@commercengine/storefront";
-import { useEffect, useState } from "react";
+import type { Category, Item, ProductDetail } from "@commercengine/storefront";
+import { useEffect, useRef, useState } from "react";
 import { commerceSeo } from "./seo-config";
 import { storefront } from "./storefront";
 
@@ -64,13 +64,54 @@ async function buildProductHead(
   ]);
 }
 
+/** The products a listing shows first, as the CollectionPage's `mainEntity`. */
+async function itemListEntity(skus: Item[]) {
+  const listed = skus.slice(0, 20);
+  const urls = await Promise.all(
+    listed.map((item) =>
+      // `product_slug` is optional on listed items; the product route also accepts the id.
+      seo.resolveProductUrl({
+        productId: item.product_id,
+        productSlug: item.product_slug ?? item.product_id,
+      })
+    )
+  );
+  const itemListElement = listed.flatMap((item, index) => {
+    const url = urls[index];
+    return url ? [{ name: item.product_name, url }] : [];
+  });
+  if (itemListElement.length === 0) return {};
+
+  return {
+    mainEntity: {
+      "@type": "ItemList",
+      itemListElement: itemListElement.map((entry, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        ...entry,
+      })),
+    },
+  };
+}
+
 async function buildCategoryHead(
   category: Category,
-  hint: CommerceSeoRouteHint | undefined
+  hint: CommerceSeoRouteHint | undefined,
+  listed: Item[]
 ): Promise<CommerceSeoHead> {
   const page = await seo.categoryPage(category, hint);
+  const head: CommerceSeoHead = {
+    ...page.head(),
+    // The package's CollectionPage, with the products the page lists as its `mainEntity`.
+    scripts: [
+      {
+        type: "application/ld+json",
+        content: serializeJsonLd({ ...page.jsonLd(), ...(await itemListEntity(listed)) }),
+      },
+    ],
+  };
 
-  return withBreadcrumb(page.head(), [
+  return withBreadcrumb(head, [
     { name: "Home", url: seo.config.site.url },
     { name: category.name, url: page.context.url },
   ]);
@@ -81,16 +122,25 @@ async function buildCategoryHead(
  *
  * Building it needs route resolution, which is async, so it cannot be computed inline during
  * render. `hint` is the route being rendered (`{ path, slug }`), which the page knows and the
- * package's resolvers may use. Pass the result to `<SEO head={...} />`.
+ * package's resolvers may use. For a category, `listed` is what the page shows, so its JSON-LD
+ * names the same products. Pass the result to `<SEO head={...} />`.
  */
 export function useCommerceSeoHead(
   entity: ProductDetail | Category | null | undefined,
   kind: "product" | "category",
-  hint?: CommerceSeoRouteHint
+  hint?: CommerceSeoRouteHint,
+  listed?: Item[]
 ): CommerceSeoHead | null {
   const [head, setHead] = useState<CommerceSeoHead | null>(null);
   const path = hint?.path;
   const slug = hint?.slug;
+  // Rebuilt when the listed products change, not when a render hands over a new array for them.
+  const listedRef = useRef(listed ?? []);
+  listedRef.current = listed ?? [];
+  const listedKey = listedRef.current
+    .slice(0, 20)
+    .map((item) => `${item.product_id}:${item.variant_id ?? ""}`)
+    .join(",");
 
   useEffect(() => {
     if (!entity) {
@@ -102,7 +152,7 @@ export function useCommerceSeoHead(
     const build =
       kind === "product"
         ? buildProductHead(entity as ProductDetail, routeHint)
-        : buildCategoryHead(entity as Category, routeHint);
+        : buildCategoryHead(entity as Category, routeHint, listedKey ? listedRef.current : []);
     void build
       .then((value) => {
         if (active) setHead(value);
@@ -113,7 +163,7 @@ export function useCommerceSeoHead(
     return () => {
       active = false;
     };
-  }, [entity, kind, path, slug]);
+  }, [entity, kind, path, slug, listedKey]);
 
   return head;
 }

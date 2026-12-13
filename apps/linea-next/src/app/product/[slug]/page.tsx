@@ -4,6 +4,7 @@ import { type CommerceSeoRouteHint, serializeJsonLd } from "@commercengine/seo";
 import { createProductMetadata, productOpenGraphTags } from "@commercengine/seo/nextjs";
 import type { ProductDetail } from "@commercengine/storefront";
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
 import { seo } from "@/lib/seo";
 import { storefront } from "@/lib/storefront";
@@ -24,18 +25,33 @@ function productRoute(slug: string): CommerceSeoRouteHint {
   return { path: `/product/${slug}`, slug };
 }
 
+interface ProductLoad {
+  product?: ProductDetail;
+  /** Only a confirmed absence. A transient failure leaves the client query to retry. */
+  notFound: boolean;
+}
+
 /**
  * `generateMetadata` and the page are separate invocations in the App Router; `cache()` lets them
  * share one catalog read per request.
  */
-const loadProduct = cache(async (slug: string): Promise<ProductDetail | undefined> => {
-  const productId = await seo.resolveProductRoute(slug);
-  if (!productId) return undefined;
+const loadProduct = cache(async (slug: string): Promise<ProductLoad> => {
+  try {
+    const productId = await seo.resolveProductRoute(slug);
+    if (!productId) return { notFound: true };
 
-  const { data } = await storefront
-    .publicStorefront()
-    .catalog.getProductDetail({ product_id: productId });
-  return data?.product;
+    const { data, error, response } = await storefront
+      .publicStorefront()
+      .catalog.getProductDetail({ product_id: productId });
+
+    // Only a 404 means the product is genuinely absent; any other status is a transient API
+    // failure that ProductContent can retry on the client.
+    if (error) return { notFound: response.status === 404 };
+    return { product: data?.product, notFound: !data?.product };
+  } catch {
+    // Transport/server failure: fall through to the client-retry fallback.
+    return { notFound: false };
+  }
 });
 
 /**
@@ -63,9 +79,11 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const product = await loadProduct(slug);
+  const { product } = await loadProduct(slug);
 
-  if (!product) return { title: "Product Not Found" };
+  // A confirmed absence renders the 404 page; a transient failure keeps its placeholder out of
+  // the index.
+  if (!product) return { title: "Product", robots: { index: false, follow: false } };
   return createProductMetadata(seo, product, productRoute(slug));
 }
 
@@ -73,10 +91,14 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
   const { slug } = await params;
   const sdk = storefront.publicStorefront();
 
-  const [product, similarResult] = await Promise.all([
+  const [{ product, notFound: confirmedNotFound }, similarResult] = await Promise.all([
     loadProduct(slug),
     sdk.catalog.listSimilarProducts({ product_id: [slug] }),
   ]);
+
+  // Serve the global 404 only for a confirmed not-found. A transient failure renders the
+  // fallback so ProductContent's client query can retry.
+  if (confirmedNotFound) notFound();
 
   const similarItems = similarResult.data?.products ?? [];
   const jsonLd = product ? await productJsonLd(product, slug) : [];

@@ -4,8 +4,23 @@ import { fetchCategoryPage } from "@/lib/server-fns/pages";
 
 export const Route = createFileRoute("/category/$category")({
   // Head data is built on the server with the listing (see `fetchCategoryPage`).
-  loader: ({ params }) => fetchCategoryPage({ data: params.category }),
-  head: ({ loaderData }) => loaderData?.seoHead ?? {},
+  loader: async ({ params }) => {
+    try {
+      return await fetchCategoryPage({ data: params.category });
+    } catch {
+      // The listing degrades to an empty grid rather than the error view; kept out of the index.
+      return {
+        categories: [],
+        skus: [],
+        pagination: undefined,
+        categoryName: undefined,
+        categoryDescription: undefined,
+        seoHead: undefined,
+      };
+    }
+  },
+  head: ({ loaderData }) =>
+    loaderData?.seoHead ?? { meta: [{ name: "robots", content: "noindex, nofollow" }] },
   component: CategoryPage,
 });
 

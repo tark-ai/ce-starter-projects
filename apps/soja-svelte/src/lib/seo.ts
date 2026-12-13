@@ -1,5 +1,3 @@
-import { PLP_COPY } from "#lib/site-content.js";
-
 export const SITE_URL = "https://soja-svelte.demo.commercengine.com";
 export const SITE_NAME = "Soja";
 export const FRAMEWORK = "SvelteKit";
@@ -12,6 +10,4 @@ export const DEFAULT_DESCRIPTION = `${SITE_NAME} is a production-ready e-commerc
  * Category copy for pages whose catalog category has no description of its own: the listing
  * subtitle, the same line the page itself shows.
  */
-export function categoryDescription(_name: string): string {
-  return PLP_COPY.subtitle;
-}
+export { categoryDescription } from "#lib/category-copy.js";

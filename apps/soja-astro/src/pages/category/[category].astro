@@ -113,7 +113,12 @@ const seoHead =
     : undefined;
 ---
 
-<Layout seoHead={seoHead} title={`${displayName} | ${SITE_NAME}`} description={description}>
+<Layout
+  seoHead={seoHead}
+  title={`${displayName} | ${SITE_NAME}`}
+  description={description}
+  noindex={!seo.indexable}
+>
   <CategoryContent
     client:load
     categorySlug={category}

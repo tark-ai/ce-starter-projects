@@ -37,7 +37,7 @@ const seo = createCommerceSeo({
   // This script runs without NODE_ENV, which detection reads as "not production". A build is
   // production unless the host says it is a preview (VERCEL_ENV, Netlify CONTEXT, a Cloudflare
   // branch), so robots.txt and the Markdown mirrors agree with the pages' robots meta.
-  indexable: isProductionDeployment({ env: { NODE_ENV: "production", ...process.env } }),
+  indexable: isProductionDeployment({ env: { ...process.env, NODE_ENV: "production" } }),
 });
 
 // Resolved from this script rather than the working directory, so the files land in this app's

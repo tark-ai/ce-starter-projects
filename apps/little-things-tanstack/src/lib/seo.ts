@@ -5,7 +5,7 @@ import { storefront } from "@/lib/storefront";
 
 /** The starter's line for a category the catalog gives no description. */
 export function categoryDescription(name: string): string {
-  return `Shop ${name} from ${SITE_NAME}. A tight, opinionated selection of everyday goods worth owning.`;
+  return `${name} at ${SITE_NAME}. A tight, opinionated selection of everyday goods worth owning.`;
 }
 
 /** Server-bound: holds a storefront client. Client code imports `commerce-seo.config` instead. */

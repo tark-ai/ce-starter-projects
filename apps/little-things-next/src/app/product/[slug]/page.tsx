@@ -87,7 +87,9 @@ export async function generateMetadata({
   const { slug } = await params;
   const { product } = await loadProduct(slug);
 
-  if (!product) return { title: "Product Not Found" };
+  // A confirmed absence renders the 404 page; a transient failure keeps its placeholder out of
+  // the index.
+  if (!product) return { title: "Product", robots: { index: false, follow: false } };
   return createProductMetadata(seo, product, productRoute(slug));
 }
 

@@ -1,3 +1,5 @@
+import { PLP_SUBTITLE } from "#lib/category-copy.js";
+
 export interface FaqItem {
   question: string;
   answer: string;
@@ -31,8 +33,7 @@ export const SHOP_CATEGORIES = [
 
 export const PLP_COPY = {
   title: "All products",
-  subtitle:
-    "Our most popular formulations. Renowned for their luxurious sensation on skin and organic formulas.",
+  subtitle: PLP_SUBTITLE,
 } as const;
 
 export const ABOUT_COPY = {

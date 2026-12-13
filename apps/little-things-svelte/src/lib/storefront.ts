@@ -1,5 +1,6 @@
 import type { CheckoutConfig } from "@commercengine/checkout";
 import { createSvelteKitStorefront } from "@commercengine/storefront/sveltekit";
+import { browser } from "$app/env";
 import { checkout } from "./checkout.svelte";
 import { createSessionChangeNotifier } from "./session-change";
 import { checkoutEnvironment, storefrontConfig } from "./storefront-config";
@@ -18,6 +19,9 @@ export const storefront = createSvelteKitStorefront({
   },
   onTokensCleared: () => {
     sessionChange.update(null);
+    // Checkout has no way to drop the rejected pair, so a fresh anonymous session
+    // replaces it through onTokensUpdated → updateTokens. Deferred to run outside the SDK's clear.
+    setTimeout(() => void storefront.bootstrap().catch(() => undefined), 0);
   },
 });
 
@@ -31,6 +35,13 @@ export function getSdk() {
   clientSdk ??= storefront.clientStorefront();
   return clientSdk;
 }
+
+// Seed the identity from storage, so the first token update for the same visitor is not
+// mistaken for a session change.
+if (browser)
+  void getSdk()
+    .session.peekAccessToken()
+    .then(sessionChange.prime, () => undefined);
 
 /**
  * The API-key client for public catalog reads in the browser: products, categories, search,
@@ -79,13 +90,23 @@ export function initStorefront(): Promise<void> {
     // session bootstraps alongside it; the new tokens reach the iframe through onTokensUpdated →
     // updateTokens, which the checkout store holds until the iframe exists and checkout buffers
     // until it is ready.
-    const returning = (await sdk.session.peekAccessToken()) !== null;
+    // Either token means a stored session: the refresh token is what a refresh would spend.
+    const hasStoredSession = async () =>
+      (await sdk.session.peekAccessToken()) !== null ||
+      (await sdk.session.peekRefreshToken()) !== null;
+    let returning = await hasStoredSession();
     if (returning) {
-      await storefront.bootstrap();
-      await mountCheckout(sdk);
-    } else {
-      await Promise.all([mountCheckout(sdk), storefront.bootstrap()]);
+      try {
+        await storefront.bootstrap();
+      } catch (error) {
+        // A definitive refresh rejection ends the session (storefront-sdk clears it), which
+        // leaves nothing to refresh: carry on as a first visit. Anything else retries later.
+        if (await hasStoredSession()) throw error;
+        returning = false;
+      }
     }
+    if (returning) await mountCheckout(sdk);
+    else await Promise.all([mountCheckout(sdk), storefront.bootstrap()]);
   })().catch((error) => {
     if (initPromise === attempt) initPromise = null;
     throw error;

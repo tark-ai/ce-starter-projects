@@ -41,7 +41,7 @@ try {
   skus = [];
 }
 
-const categoryDescription = `Shop ${displayName} from ${SITE_NAME}. A tight, opinionated selection of everyday goods worth owning.`;
+const categoryDescription = `${displayName} at ${SITE_NAME}. A tight, opinionated selection of everyday goods worth owning.`;
 
 // Head, CollectionPage JSON-LD and breadcrumb from one resolved context. The storefront copy
 // stands in where the catalog has no description of its own.
@@ -73,7 +73,12 @@ const seoHead =
     : undefined;
 ---
 
-<Layout seoHead={seoHead} title={`${displayName} | ${SITE_NAME}`} description={categoryDescription}>
+<Layout
+  seoHead={seoHead}
+  title={`${displayName} | ${SITE_NAME}`}
+  description={categoryDescription}
+  noindex={!seo.indexable}
+>
   <CategoryContent
     client:idle
     categorySlug={category!}

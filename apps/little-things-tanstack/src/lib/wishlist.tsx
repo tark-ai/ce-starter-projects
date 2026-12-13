@@ -114,6 +114,15 @@ function removeWishlistItem({ productId, variantId }: WishlistTarget) {
 
 export function WishlistProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
+  // Bumped on every session change. A mutation that started under an earlier session answers for
+  // an identity no longer on screen: its list is not applied and its failure is not reported;
+  // the current list is read again instead.
+  const sessionGeneration = useRef(0);
+  const isStale = (generation: number | undefined) => {
+    if (generation === sessionGeneration.current) return false;
+    void queryClient.invalidateQueries({ queryKey: WISHLIST_KEY, exact: true });
+    return true;
+  };
   const addListeners = useRef(new Set<OnAddListener>());
   const hasShownQueryError = useRef(false);
   const isClient = typeof window !== "undefined";
@@ -144,6 +153,7 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
   useEffect(
     () =>
       onSessionChange(() => {
+        sessionGeneration.current += 1;
         void queryClient.resetQueries({ queryKey: WISHLIST_KEY, exact: true });
       }),
     [queryClient]
@@ -151,11 +161,14 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
 
   const addMutation = useMutation({
     mutationFn: addToWishlist,
-    onSuccess: (data) => {
+    onMutate: () => sessionGeneration.current,
+    onSuccess: (data, _variables, generation) => {
+      if (isStale(generation)) return;
       queryClient.setQueryData(WISHLIST_KEY, data);
       for (const fn of addListeners.current) fn();
     },
-    onError: (mutationError) => {
+    onError: (mutationError, _variables, generation) => {
+      if (isStale(generation)) return;
       toast.error(
         getWishlistErrorMessage(mutationError, "We couldn't add this item to your wishlist.")
       );
@@ -164,10 +177,13 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
 
   const removeMutation = useMutation({
     mutationFn: removeWishlistItem,
-    onSuccess: (data) => {
+    onMutate: () => sessionGeneration.current,
+    onSuccess: (data, _variables, generation) => {
+      if (isStale(generation)) return;
       queryClient.setQueryData(WISHLIST_KEY, data);
     },
-    onError: (mutationError) => {
+    onError: (mutationError, _variables, generation) => {
+      if (isStale(generation)) return;
       toast.error(
         getWishlistErrorMessage(mutationError, "We couldn't remove this item from your wishlist.")
       );

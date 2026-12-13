@@ -7,6 +7,4 @@ export const DEFAULT_DESCRIPTION =
 export const OG_IMAGE = `${SITE_URL}/og-image.jpg`;
 
 /** Category copy for pages whose catalog category has no description of its own. */
-export function categoryDescription(name: string): string {
-  return `Shop ${name} from ${SITE_NAME}. Discover our curated collection of minimalist jewelry crafted for the modern individual.`;
-}
+export { categoryDescription } from "#lib/category-copy.js";
